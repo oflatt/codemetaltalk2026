@@ -1,0 +1,46 @@
+#lang rhombus/and_meta
+// The thesis statement, as the report states it, and what it comes to.
+
+import:
+  "slidehelpers/glide/runtime.rhm" open
+  "slidehelpers/main.rhm" open
+  "slidehelpers/magicmove.rhm" open
+  "theme.rhm" open
+  pict as pc
+  draw
+
+export:
+  slide_thesis
+
+def thesis_size = 72.0
+def thesis_leading = 26.0
+
+// The statement, a line to a row, each row its runs: `#'bold` for the claim itself.
+def thesis_rows:
+  [[["Extended e-graphs are", #'plain]],
+   [["practical and beneficial", #'bold]],
+   [["for program reasoning, including", #'plain]],
+   [["verified compilation of effectful programs.", #'plain]]]
+
+fun thesis_row(runs :~ List) :: pc.Pict:
+  pc.beside(~vert: #'baseline,
+            & for List ([s, style] in runs):
+                prose_text(s, ~size: thesis_size, ~bold: style == #'bold))
+
+fun slide_thesis():
+  def page = page_canvas()
+  def rows = for List (r in thesis_rows): thesis_row(r)
+  def words = pc.stack(~sep: thesis_leading, ~horiz: #'center, & rows)
+  def x = (slide_width - words.width) / 2
+  def y = 190.0
+  // what it comes to, under the statement: a bubble that points at nothing, since
+  // it is about all of it
+  def ready:
+    make_bubble(~color: talk_green, ~padding: 30.0,
+                prose_text("e-graphs are ready for everything", ~size: 48.0, ~bold: #true))
+  def ready_at = [(slide_width - ready.width) / 2, y + words.height + 90.0]
+  magic_slide(page,
+              [Frame(),
+               Frame(~picts: { #'thesis: [words, x, y] }),
+               Frame(~picts: { #'thesis: [words, x, y],
+                               #'ready: [ready, ready_at[0], ready_at[1], band_above] })])
