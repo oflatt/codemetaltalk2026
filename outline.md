@@ -1,19 +1,29 @@
-# Outline
 
-# Zach
 
-- Intro to egraphs
+# Outline 
+
+## egglog background (Saul? Zach?)
+
+- Background on e-graphs, history, where they came from
 - Logo slide showing impact of e-graphs
+  - concrete example architecture for how to use egglog- program, rules, extraction, ect
 - Introducing egglog with example
   - webdemo or live demo in pict?
-- Emphasize multipatterns and analysis
+- Justify why you need egglog- why is a lanugage good, how it brings built-in analysis and multipatterns
 
-# Oliver
+- there are still lots of problems where you can't use egglog out-of-the-box: variable binding, loops, proof certificates, performance, ect
 
-- Talk about how we need a bunch more features in egglog to support a variety of use cases (logo slide again)
-- Transition to talk about eggcc and effect-safe extraction (eggcc part of generals talk)
-- Demo of effect-safe extraction using effsafe-extract command
 
-# Saul
-- Now we also want slotted e-graphs and proof production (last third of Oliver's generals)
-- Demo of proof production using prove command
+## Our research
+
+- Zach?: Omega e-graphs to handle binding and cycles...
+- Oliver?: effect-safe extraction
+  - + demo of effect-safe extraction using effsafe-extract command
+- Saul?: Compilation: Proofs and slotted, how to write more extensions...
+  - Demo of proof production using prove command
+
+
+## Future work for e-graph research
+
+- End by saying collaboration possible
+
