@@ -8,7 +8,8 @@
 //   slidehelpers/  the drawing library, copied from the general exam deck
 //   shared/        this deck's sections, palette, artwork and bands, and the
 //                  pieces more than one section draws with
-//   background/    the title, e-graphs in practice, how a tool uses egglog
+//   background/    the title, e-graphs in practice, how a tool uses egglog, why
+//                  egglog, and the extensions real tools need
 //   effects/       effect-safe extraction
 //   compilation/   extensions by compilation: proofs and binders
 //   omega/         omega e-graphs
@@ -24,7 +25,6 @@ import:
   "background/logos.rhm" open
   "background/luminal.rhm" open
   "background/why_egglog.rhm" open
-  "background/challenges.rhm" open
   "effects/updates.rhm" open
   "effects/workflow.rhm" open
   "effects/results.rhm" open
@@ -64,9 +64,9 @@ def all_slides:
    drawn_in(slide_logos),
    slide_luminal,
    // (the first demo: egglog on a small example, in the web demo)
-   // why a language, and what it cannot yet do
+   // why a language, and what the tools that use e-graphs need beyond one
    drawn_in(slide_why_egglog),
-   drawn_in(slide_challenges),
+   slide_features,
    // 1 -- effect-safe extraction
    drawn_in(divider(0, ~opens: fun (): update_code_layer(~lift: update_lift))),
    in_section(0, reused(fun (): slide_update_story(~opened: #true), ~lift: update_lift)),

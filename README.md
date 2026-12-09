@@ -29,7 +29,7 @@ On a machine with no display, prefix a command with `xvfb-run -a`.
 |---|---|
 | `slidehelpers/` | the drawing library, copied from the general exam deck ([its README](slidehelpers/README.md)) |
 | `shared/` | sections, palette and artwork (`theme.rhm`, `media/`), e-graph nodes, the paper's notation, the stage cards |
-| `background/` | title, e-graphs in practice, how Luminal uses egglog, why egglog, what it cannot do yet |
+| `background/` | title, e-graphs in practice, how Luminal uses egglog, why egglog, the extensions real tools need |
 | `effects/` | effect-safe extraction |
 | `compilation/` | extensions via compilation: proofs and binders |
 | `omega/` | omega e-graphs |
@@ -48,7 +48,7 @@ On a machine with no display, prefix a command with `xvfb-run -a`.
 | 3 | How a tool uses egglog: Luminal | `background/luminal.rhm` | new |
 | | *demo: `demos/01-intro.egg`* | | |
 | 4 | Why egglog: multipatterns and analysis | `background/why_egglog.rhm` | new |
-| 5 | What egglog cannot do out of the box | `background/challenges.rhm` | new |
+| 5 | The logos again: which tools need proofs, effects, binding, analysis | `background/logos.rhm` | generals |
 | 6 | Outline | `divider` in `shared/theme.rhm` | |
 | 7 | The `update` example | `effects/updates.rhm` | generals (eggcc talk) |
 | 8 | The effectful pipeline | `effects/workflow.rhm` | generals (eggcc talk) |
