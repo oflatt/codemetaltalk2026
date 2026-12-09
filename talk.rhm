@@ -1,0 +1,110 @@
+#lang rhombus/and_meta
+// Unlocking E-Graphs for New Domains: Binders, Effects, Proofs, and More.
+//
+// This file is the running order and nothing else: every slide is built in one of
+// the folders beside it, and `all_slides` says which ones the talk shows and in
+// what order.
+//
+//   slidehelpers/  the drawing library, copied from the general exam deck
+//   shared/        this deck's sections, palette, artwork and bands, and the
+//                  pieces more than one section draws with
+//   background/    the title, e-graphs in practice, how a tool uses egglog
+//   effects/       effect-safe extraction
+//   compilation/   extensions by compilation: proofs and binders
+//   omega/         omega e-graphs
+//   conclusion/    future work, and the title again
+//
+// The demos are not slides: the speakers switch to the egglog web demo, and the
+// programs they run there are in `demos/`.
+
+import:
+  "slidehelpers/glide/runtime.rhm" open
+  "shared/theme.rhm" open
+  "background/title.rhm" open
+  "background/logos.rhm" open
+  "background/luminal.rhm" open
+  "background/why_egglog.rhm" open
+  "background/challenges.rhm" open
+  "effects/updates.rhm" open
+  "effects/workflow.rhm" open
+  "effects/results.rhm" open
+  "compilation/pipeline.rhm" open
+  "compilation/landscape.rhm" open
+  "compilation/architecture.rhm" open
+  "compilation/eq_terms.rhm" open
+  "compilation/lowering.rhm" open
+  "compilation/extensions.rhm" open
+  "omega/cycles.rhm" open
+  "conclusion/lean.rhm" open
+
+export:
+  slide_width
+  slide_height
+  all_slides
+
+// A slide from the eggcc talk as this deck shows it: built with its titles off, and
+// moved up into the room the title left.
+fun reused(mk, ~lift: dy :: Real = 0.0):
+  def bare = untitled(mk)
+  fun (): lifted(bare(), dy)
+
+// How far up the `update` story is shown. The outline before it writes the story's
+// program as it goes up, in the place the story has it, so the two share this.
+def update_lift = 90.0
+
+// No slide here comes to rest on an empty page. A slide with no title would: it
+// opens on nothing and writes on presses. So each one either is handed its opening
+// picture by the slide before it -- the outline writes the next slide's first
+// picture as it goes up, and the show cuts -- or is wrapped in `drawn_in`, which
+// plays its first press as it arrives.
+
+def all_slides:
+  [slide_title,
+   // how e-graphs are used
+   drawn_in(slide_logos),
+   slide_luminal,
+   // (the first demo: egglog on a small example, in the web demo)
+   // why a language, and what it cannot yet do
+   drawn_in(slide_why_egglog),
+   drawn_in(slide_challenges),
+   // 1 -- effect-safe extraction
+   drawn_in(divider(0, ~opens: fun (): update_code_layer(~lift: update_lift))),
+   in_section(0, reused(fun (): slide_update_story(~opened: #true), ~lift: update_lift)),
+   drawn_in(in_section(0, reused(fun (): slide_41(~catch: #false)))),
+   in_section(0, reused(fun (): slide_cdf(~ours: "eggcc"), ~lift: 30.0)),
+   in_section(0, reused(slide_perf, ~lift: 30.0)),
+   // (the second demo: effect-safe extraction, in the web demo)
+   // 2 -- extensions via compilation
+   drawn_in(divider(1, ~opens: pipeline_opening_layer)),
+   in_section(1, slide_pipeline_ideal),
+   in_section(1, slide_landscape),
+   drawn_in(in_section(1, slide_architecture)),
+   in_section(1, slide_eq_terms),
+   in_section(1, slide_lowering),
+   in_section(1, slide_more_extensions),
+   // (the third demo: a proof of the running example, in the web demo)
+   // 3 -- omega e-graphs
+   // the divider writes the first loop as its outline goes up, and the show cuts
+   drawn_in(divider(2, ~opens: omega_opening_layer)),
+   in_section(2, slide_omega_cycles),
+   // 4 -- future work: who checks the checker
+   // the whole pipeline is a picture the talk has shown: it comes up as one
+   drawn_in(divider(3, ~opens: pipeline_full_layer, ~known: #true)),
+   in_section(3, slide_pipeline_checker),
+   in_section(3, slide_lean),
+   slide_end]
+
+module main:
+  import:
+    "slidehelpers/glide/show.rhm" open
+    lib("racket/base.rkt") as rkt
+  // The logical number in the corner, the one `--skip` counts by.
+  set_slide_numbers(#true)
+  // The pages move down from one slide to the next within a section, and sideways
+  // when a divider brings the outline back -- each divider says so for itself.
+  set_transitions(#'down)
+  // How fast the show runs, as a multiple of the speed the slides say: under 1 is
+  // slower. 1, the slides' own times, unless `make show TEMPO=0.8` says another.
+  def tempo = String.to_number(rkt.getenv("TALK_TEMPO") || "1")
+  set_tempo(if tempo is_a Real && tempo > 0 | tempo | 1)
+  show_slides(all_slides, ~width: slide_width, ~height: slide_height)

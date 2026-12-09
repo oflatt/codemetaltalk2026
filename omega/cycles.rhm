@@ -1,0 +1,194 @@
+#lang rhombus/and_meta
+// Omega e-graphs: two loops that are the same loop, and why rebuilding cannot say so.
+//
+// DRAFT. This slide was written from the outline's three words for the section --
+// "omega e-graphs to handle cycles", "coinductive rebuilding" -- without the paper
+// it is meant to be cribbed from. The example and its argument are the textbook
+// ones for cyclic terms; whether they are the paper's is for its authors to say.
+//
+//   i = φ(0, i + 1)
+//   j = φ(0, j + 1)
+//
+// Two counters. Each is a term with a cycle in it: the φ's second operand is the
+// increment, and the increment's operand is the φ. In the e-graph the two cycles
+// share their 0 and nothing else.
+//
+// They are equal -- unrolled for ever, each is 0, 1, 2, ... -- and congruence
+// closure never finds it: the φs are congruent only if the increments are equal,
+// and the increments are congruent only if the φs are equal. Rebuilding makes two
+// terms equal when their operands already are, so from here it is stuck.
+//
+// Coinductively: suppose the φs equal. Then the increments are congruent. Then the
+// φs are congruent, which is what was supposed -- nothing contradicts it, and the
+// supposition holds.
+//
+// The slide is one scene. The program is on the left, a line a press, and each
+// line's cycle is drawn on the right when the line is. Then the question, as a grey
+// dashed line between the two φs; why rebuilding cannot answer it, in red, under
+// the program it is about; the second grey line, which the first gives; both lines
+// in the colour of an equality that holds; and the name for it, between the two.
+//
+// The graph follows the deck's rule for graphs of terms -- operands above, arrows
+// pointing up at them -- as far as a cycle can: each increment is under its φ and
+// points up at it, and the edge that closes the cycle, from the φ down to its
+// increment, is the one that bows. The increment is drawn as one node, `+1`, so
+// that the room between the two cycles is clear for the lines across it.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/egraph.rhm" open
+  "../shared/eggmath.rhm" open
+  pict as pc
+  draw
+
+export:
+  slide_omega_cycles
+  omega_opening_layer
+
+// The two loops' colours: the blue and the orange the deck's two rules are in, here
+// for two lines of a program and the cycle each one is.
+def loop_i_hex = "0433FF"
+def loop_j_hex = "E67E00"
+def loop_i_color = draw.Color(4, 51, 255)
+def loop_j_color = draw.Color(230, 126, 0)
+// an equality that is only supposed, and one that holds
+def supposed_color = draw.Color(150, 150, 150)
+def held_color = draw.Color(120, 60, 170)
+
+// ------------------------------------------------------------------ the program
+def prog_size = 64.0
+def prog_x = 100.0
+def line_i_y = 290.0
+def line_j_y = 410.0
+def line_i :: pc.Pict = egg("i = φ(0, i + 1)", ~size: prog_size, ~color: loop_i_color)
+def line_j :: pc.Pict = egg("j = φ(0, j + 1)", ~size: prog_size, ~color: loop_j_color)
+// the two lines as one thing, for a bubble about both of them to point at
+def program_block :: pc.Pict:
+  pc.blank(~width: math.max(line_i.width, line_j.width),
+           ~height: line_j_y - line_i_y + line_j.height)
+
+// ------------------------------------------------------------------ the graph
+fun op_node(label :: String, ~line: line :: String = "000000") :: pc.Pict:
+  graph_node(~width: 124.0, ~height: 88.0, ~adj: "30640", ~line: line, ~line_width: 4.0,
+             ~label: node_label(label, ~size: 44.0))
+fun leaf_node(label :: String) :: pc.Pict:
+  graph_node(~width: 88.0, ~height: 88.0, ~adj: "30640", ~line: "000000", ~line_width: 4.0,
+             ~label: node_label(label, ~size: 44.0))
+def nodes :~ Map:
+  { #'zero: leaf_node("0"),
+    #'phi_i: op_node("φ", ~line: loop_i_hex),
+    #'inc_i: op_node("+1", ~line: loop_i_hex),
+    #'phi_j: op_node("φ", ~line: loop_j_hex),
+    #'inc_j: op_node("+1", ~line: loop_j_hex) }
+// Where they stand: the shared 0 over the middle, a cycle to each side of it, and
+// between the two cycles nothing but the lines that will cross.
+def col_i = 1090.0
+def col_j = 1650.0
+def col_mid = (col_i + col_j) / 2
+def level = [190.0, 440.0, 800.0]
+def layout :~ Map:
+  { #'zero: [col_mid, level[0]],
+    #'phi_i: [col_i, level[1]], #'phi_j: [col_j, level[1]],
+    #'inc_i: [col_i, level[2]], #'inc_j: [col_j, level[2]] }
+fun placed(keys :~ List) :: Map:
+  for values(m :~ Map = {}) (key in keys):
+    def [cx :: Real, cy :: Real] = layout[key]
+    def p :~ pc.Pict = nodes[key]
+    m ++ { key: [p, cx - p.width / 2, cy - p.height / 2] }
+
+// Edges. `#'op` is a term pointing up at an operand. The two edges of a cycle run
+// between the same two nodes, so each is slid off the line between their middles:
+// `#'up` the increment's edge to its φ, towards the middle of the picture, and
+// `#'back` the φ's edge down to its increment, away from it and bowed. The number
+// after the keys is the side: 1 for the cycle on the left, -1 for the one on the
+// right. The rest are dashed lines between two terms: asked about, supposed, held.
+def cycle_slide = 20.0
+def cycle_bow = 0.5
+fun cycle_edges(phi, inc, side :: Int) :: List:
+  [[#'op, phi, #'zero], [#'up, inc, phi, side], [#'back, phi, inc, side]]
+def edges_i = cycle_edges(#'phi_i, #'inc_i, 1)
+def edges_j = cycle_edges(#'phi_j, #'inc_j, -1)
+def asked = [[#'eq_asked, #'phi_i, #'phi_j]]
+def supposed_inc = [[#'eq_supposed, #'inc_i, #'inc_j]]
+def held = [[#'eq_held, #'phi_i, #'phi_j], [#'eq_held, #'inc_i, #'inc_j]]
+
+def question_mark :: pc.Pict:
+  prose_text("?", ~size: 64.0, ~bold: #true, ~color: supposed_color, ~arrive: #'pop)
+fun omega_wire(layer :: pc.Pict, es :~ List, at :~ Map) :: pc.Pict:
+  fun dashed(q, from, to, color, ~label: label = #false):
+    arrow(~on: q, from, to, ~style: #'line, ~line_style: #'short_dash,
+          ~color: color, ~line_width: 5, ~gap: 8, ~label: label, ~label_dy: -14)
+  for values(q :~ pc.Pict = layer) (e :~ List in es):
+    def from = at[e[1]]
+    def to = at[e[2]]
+    match e[0]
+    | #'op: arrow(~on: q, from, to)
+    | #'up: arrow(~on: q, from, to, ~shift: e[3] * cycle_slide)
+    | #'back: arrow(~on: q, from, to, ~shift: e[3] * cycle_slide, ~bend: e[3] * cycle_bow)
+    | #'eq_asked: dashed(q, from, to, supposed_color, ~label: question_mark)
+    | #'eq_supposed: dashed(q, from, to, supposed_color)
+    | #'eq_held: dashed(q, from, to, held_color)
+    | ~else: q
+
+// ------------------------------------------------------------------ the bubbles
+// Why rebuilding is stuck, under the program and pointing up at it: each equality
+// waits on the other.
+def stuck :: pc.Pict:
+  def size = 44.0
+  fun says(s :: String) :: pc.Pict: egg(s, ~size: size)
+  fun needs() :: pc.Pict: prose_text("  needs  ", ~size: 36.0, ~arrive: #'pop)
+  def chain:
+    pc.beside(~vert: #'center, says("i = j"), needs(), says("i + 1 = j + 1"), needs(),
+              says("i = j"))
+  bubble_at(program_block, ~spot: [prog_x, line_i_y], ~body: [prog_x - 10.0, 640.0],
+            ~color: talk_red, ~padding: 24.0,
+            ~content: pc.stack(~sep: 10.0, ~horiz: #'left,
+                               prose([["Rebuilding is stuck:", #'bold]]), chain))
+// What gets it unstuck, between the two cycles, pointing at both of the lines that
+// now hold. The targets are a point on each line, half way along it.
+def coinductive :: pc.Pict:
+  def words = prose_stack([[["Coinductive", #'bold]], [["rebuilding", #'bold]]])
+  def body = make_bubble(~color: talk_green, words)
+  def dot = pc.blank(~width: 8.0, ~height: 8.0)
+  bubble_at(dot, ~spot: [col_mid - 4.0, level[1] + 4.0],
+            ~body: [col_mid - body.width / 2, (level[1] + level[2]) / 2 - body.height / 2],
+            ~color: talk_green, ~padding: 24.0, ~content: words,
+            ~also: [[dot, [col_mid - 4.0, level[2] - 12.0]]])
+
+// The program a line at a time, as frame entries.
+def p_i :~ Map = { #'line_i: [line_i, prog_x, line_i_y] }
+def p_ij :~ Map = p_i ++ { #'line_j: [line_j, prog_x, line_j_y] }
+
+// What the slide opens on -- the first loop, alone -- as a layer for the outline
+// before it to write as it goes up, so that the show cuts from the one to the other.
+fun omega_opening_layer() :: pc.Pict:
+  magic_still(blank_slide, Frame(~picts: p_i))
+
+fun slide_omega_cycles():
+  def page = page_canvas()
+  def g_i = placed([#'zero, #'phi_i, #'inc_i])
+  def g_ij = g_i ++ placed([#'phi_j, #'inc_j])
+  def both = p_ij ++ g_ij
+  def e_both = edges_i ++ edges_j
+  def b_stuck = { #'stuck: [stuck, 0.0, 0.0, band_callout] }
+  def b_coinductive = { #'coinductive: [coinductive, 0.0, 0.0, band_callout] }
+  magic_slide(
+    page,
+    [// a loop, and the cycle it is
+     Frame(~picts: p_i),
+     Frame(~picts: p_i ++ g_i, ~edges: edges_i),
+     // and the same loop again
+     Frame(~picts: p_ij ++ g_i, ~edges: edges_i),
+     Frame(~picts: both, ~edges: e_both),
+     // are they equal? rebuilding cannot say
+     Frame(~picts: both, ~edges: e_both ++ asked),
+     Frame(~picts: both ++ b_stuck, ~edges: e_both ++ asked),
+     // suppose they are: then the increments are, by congruence
+     Frame(~picts: both ++ b_stuck, ~edges: e_both ++ asked ++ supposed_inc),
+     // and then so are the φs, which is what was supposed
+     Frame(~picts: both ++ b_stuck, ~edges: e_both ++ held),
+     Frame(~picts: both ++ b_stuck ++ b_coinductive, ~edges: e_both ++ held)],
+    ~wire: omega_wire, ~edge_band: band_wires)

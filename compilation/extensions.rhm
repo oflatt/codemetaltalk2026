@@ -1,0 +1,92 @@
+#lang rhombus/and_meta
+// How to write another extension: one more pass on top.
+//
+// The languages and the passes between them, as the architecture slide leaves them
+// -- `ir_stack` in `architecture.rhm`, the same picts -- with nothing beside them.
+// A press makes room at the top and puts a fourth pass there, over a language that
+// carries one more extension; a second says what that comes to.
+//
+// The press does two things and does them in turn: what is there moves down, and
+// then the new pass is written into the room that leaves. At once, the new pass
+// came up through the slotted pass as that one left.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "architecture.rhm" open
+  "../slidehelpers/write.rhm".written_shape
+  pict as pc
+  draw
+
+export:
+  slide_more_extensions
+
+// what is new is in the green of good news, and stays in it
+def new_color = talk_green
+
+// Where the five names stand once there are five: the same span of the page as the
+// four had, shared out again.
+def tall_y = [150.0, 352.5, 555.0, 757.5, 960.0]
+def pass_keys = [#'sp, #'cp, #'pp]
+
+// the new pass and the language over it, built once
+def new_shell :: pc.Pict:
+  written_shape(rounded_path(small_pass_w, small_pass_h, box_r),
+                ~width: small_pass_w, ~height: small_pass_h,
+                ~fill: "white", ~line: new_color, ~line_width: 3.0)
+def new_words :: pc.Pict:
+  prose_text("Your Pass", ~size: 32.0, ~bold: #true, ~color: new_color, ~arrive: #'pop)
+def new_name :: pc.Pict = ir_name("egglog", "spx", ~size: 68.0)
+
+fun slide_more_extensions():
+  def page = page_canvas()
+  def was :: Frame = ir_stack()
+  fun pass_edge(from, to) :: List: [#'pass, from, to]
+  // the four languages and three passes, moved down a place
+  def moved :~ Map:
+    def names:
+      for values(m :~ Map = {}) (p :~ pc.Pict in big_ir, i in 0..):
+        m ++ { [#'ir, i]: [p, stack_x + name_dx, tall_y[i + 1] - p.height / 2] }
+    def passes:
+      for values(m :~ Map = {}) (k in pass_keys, i in 0..):
+        def [shell :: pc.Pict, _, _, band] = was.picts[[#'shell, k]]
+        def [words :: pc.Pict, _, _, words_band] = was.picts[[#'words, k]]
+        def cy = (tall_y[i + 1] + tall_y[i + 2]) / 2
+        m ++ { [#'shell, k]: [shell, stack_x - small_pass_w / 2, cy - small_pass_h / 2, band],
+               [#'words, k]: [words, stack_x - words.width / 2, cy - words.height / 2,
+                              words_band] }
+    def ends:
+      { #'src: [(was.picts[#'src] :~ List)[0], stack_x - 1.0, tall_y[0] - 64.0],
+        #'sink: [(was.picts[#'sink] :~ List)[0], stack_x - 1.0, tall_y[4] + 72.0] }
+    names ++ passes ++ ends
+  def room = Frame(~picts: moved, ~edges: was.edges)
+  // and the new one, in the room at the top
+  def added :~ Map:
+    def cy = (tall_y[0] + tall_y[1]) / 2
+    moved ++ { [#'ir, #'new]: [new_name, stack_x + name_dx, tall_y[0] - new_name.height / 2],
+               [#'shell, #'xp]: [new_shell, stack_x - small_pass_w / 2, cy - small_pass_h / 2,
+                                 band_shell],
+               [#'words, #'xp]: [new_words, stack_x - new_words.width / 2,
+                                 cy - new_words.height / 2, band_words] }
+  def added_edges:
+    [pass_edge(#'src, [#'shell, #'xp]), pass_edge([#'shell, #'xp], [#'shell, #'sp]),
+     pass_edge([#'shell, #'sp], [#'shell, #'cp]), pass_edge([#'shell, #'cp], [#'shell, #'pp]),
+     pass_edge([#'shell, #'pp], #'sink)]
+  def extended = Frame(~picts: added, ~edges: added_edges)
+  // what it comes to, beside the new pass and pointing at it
+  def said:
+    def cy = (tall_y[0] + tall_y[1]) / 2
+    { #'said:
+        [bubble_at(new_shell, ~spot: [stack_x - small_pass_w / 2, cy - small_pass_h / 2],
+                   ~body: [950.0, cy - 66.0], ~color: talk_green,
+                   ~content: prose_stack([[["One more extension:", #'bold]],
+                                          [["one more pass", #'bold]]])),
+         0.0, 0.0, band_above] }
+  def told = Frame(~picts: added ++ said, ~edges: added_edges)
+  fun press(a :: Frame, b :: Frame, ~extent: extent :: Real = 1.0) :: pc.Pict:
+    magic_press(page, a, b, ~extent: extent, ~wire: arch_wire)
+  pc.switch(magic_still(page, was, ~wire: arch_wire),
+            in_turn(press(was, room, ~extent: 0.6), press(room, extended, ~extent: 0.9)),
+            press(extended, told))

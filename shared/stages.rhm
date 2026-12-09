@@ -1,0 +1,70 @@
+#lang rhombus/and_meta
+// The stages of an e-graph optimizer, as the cards the workflow slides stand on:
+// insert a program, run the rules, extract. More than one section draws them -- how
+// a tool uses egglog, what egglog cannot yet do, the effectful pipeline, the ideal
+// pipeline -- so they are here rather than with any one of them.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "theme.rhm" open
+  "steps.rhm".step_edges
+  pict as pc
+
+export:
+  stage_card
+  flow_gear
+  flow_callout
+  stage_row
+  stage_row_edges
+  stage_target
+
+// -------------------------------------------------------------------------------------
+// A stage of the workflow: a bubble in the deck's own style with the stage's name in
+// it, on one line or two, and for the stage that runs the rules, the gear under the
+// name. One pict rather than a box with a body placed on it, because a stage travels
+// -- to the corner of the next slide, or into the row beside another -- and a thing
+// that travels has to be one thing.
+def flow_gear = make_gear(~size: 190.0, ~teeth: 11)
+// A line is a string, or `[string, colour]` for one set in a colour of its own.
+fun stage_card(lines :~ List, ~width: w :: Real, ~height: h :: Real,
+               ~body: body :: maybe(pc.Pict) = #false) :: pc.Pict:
+  fun line(l) :: pc.Pict:
+    match l
+    | [s :: String, c]: prose_text(s, ~size: 36.0, ~bold: #true, ~color: c)
+    | s: prose_text(s, ~size: 36.0, ~bold: #true)
+  def name:
+    pc.stack(~sep: 2.0, ~horiz: #'center, & for List (l in lines): line(l))
+  as_pict(make_bubble(~width: w, ~height: h,
+                      (if body | pc.stack(~sep: 18.0, ~horiz: #'center, name, body) | name)))
+
+// A bubble on one of the stages, built the way the graph slides build theirs: aimed
+// at the stage's own pict where the frame has it.
+fun flow_callout(page :: pc.Pict, target :~ List,
+                 ~body: body :~ List, ~color: color,
+                 ~content: content :: pc.Pict) :: List:
+  [callout_at(page.ghost(), target[0], ~spot: [target[1], target[2]], ~body: body,
+              ~color: color, ~padding: 20.0, ~content: content),
+   0.0, 0.0, band_above]
+
+// -------------------------------------------------------------------------------------
+// The three stages in a row across the middle of a page, as frame entries keyed the
+// way `steps.rhm` keys them, so that `steps_wire` draws the arrows between them:
+// `[program, rules, extract]`, each a map of one entry.
+def row_card_w = 400.0
+def row_card_h = 160.0
+def row_rules_h = 340.0
+def row_gap = 150.0
+fun stage_row(~mid: mid_y :: Real = 560.0) :: List:
+  def left = (slide_width - (3 * row_card_w + 2 * row_gap)) / 2
+  fun standing(key, p :: pc.Pict, i :: Int) :: Map:
+    { [#'step, key]: [p, left + i * (row_card_w + row_gap), mid_y - p.height / 2, band_above] }
+  [standing(#'program, stage_card(["Insert Program"], ~width: row_card_w, ~height: row_card_h), 0),
+   standing(#'rules, stage_card(["Run Rules"], ~width: row_card_w, ~height: row_rules_h,
+                                ~body: flow_gear), 1),
+   standing(#'extract, stage_card(["Extraction"], ~width: row_card_w, ~height: row_card_h), 2)]
+// the arrows between the first `upto` of them
+fun stage_row_edges(upto :: Int) :: List: step_edges(upto)
+// a card's own entry, for a bubble to aim at
+fun stage_target(card :~ Map) :: List: card[card.keys()[0]]

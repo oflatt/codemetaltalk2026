@@ -1,0 +1,144 @@
+#lang rhombus/and_meta
+// Why egglog: what a rule can say when the e-graph is programmed in a language.
+//
+// The example is the extended-egglog paper's background example. Moving a factor
+// inside a summation,
+//
+//     x · Σv b  =  Σv x · b        if v is not free in x
+//
+// is a rewrite with a side condition, and the side condition is a fact about the
+// program that something has to work out. In egglog both are rules:
+//
+//     x * Sum(v, b) ∧ NotFree(v, x) ⇒ Sum(v, x * b)        the rewrite
+//
+//     Sum(v, b)     Num(n)
+//     --------------------                                  the analysis
+//     NotFree(v, Num(n))
+//
+// The rewrite's query joins two patterns -- a multipattern -- and the second of
+// them is a fact the other rule derives: an analysis, written as one more rule.
+//
+// The notation is the deck's (HELPERS.md, section 11): operators are infix, `⇒`
+// reads "rewrites to" and is only for a rule that unions, and a rule that does not
+// is set as an inference rule, its premises over a line.
+//
+// The identity is written first, then each rule, and a bubble after each rule says
+// what it shows. Each bubble points at what it is about: the one about
+// multipatterns at the two patterns of the rewrite's query, the one about analysis
+// at the rule that derives the fact and at the place the rewrite asks for it.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/eggmath.rhm" open
+  "../slidehelpers/write.rhm".written_text
+  "../slidehelpers/write.rhm".faded
+  pict as pc
+  draw
+
+export:
+  slide_why_egglog
+
+// The rewrite in the blue of the deck's first rule and the analysis in the orange
+// of its second, as on the slides that run the arithmetic example.
+def rewrite_color = draw.Color(4, 51, 255)
+def analysis_color = draw.Color(230, 126, 0)
+def aside_color = draw.Color(110, 110, 110)
+
+// ------------------------------------------------------------------ the identity
+def math_size = 76.0
+fun upright(s :: String, ~size: size :: Real = math_size) :: pc.Pict:
+  written_text(s, ~font: draw.Font(~in_pixels: #true, ~name: math_font, ~size: size))
+fun slanted(s :: String, ~size: size :: Real = math_size) :: pc.Pict:
+  written_text(s, ~font: draw.Font(~in_pixels: #true, ~name: math_font, ~size: size,
+                                   ~style: #'italic))
+fun space(k :: Real) :: pc.Pict: pc.blank(~width: math_size * k, ~height: 1.0)
+// A summation over `v`: the sigma, and the variable small at its foot. Set on the
+// line's bottom, the small letter's baseline falls under the line's, as a
+// subscript's does.
+fun sum_over(v :: String) :: pc.Pict:
+  pc.beside(~vert: #'bottom, upright("Σ"), slanted(v, ~size: math_size * 0.58))
+def identity :: pc.Pict:
+  pc.beside(~vert: #'bottom,
+            slanted("x"), space(0.18), upright("·"), space(0.18), sum_over("v"), space(0.12),
+            slanted("b"),
+            space(0.4), upright("="), space(0.4),
+            sum_over("v"), space(0.12), slanted("x"), space(0.18), upright("·"), space(0.18),
+            slanted("b"))
+// what the identity needs, beside it and quieter
+def proviso :: pc.Pict:
+  prose_text("if v is not free in x", ~size: 40.0, ~italic: #true, ~color: aside_color)
+def identity_line :: pc.Pict:
+  pc.beside(~vert: #'center, identity, pc.blank(~width: 70.0, ~height: 1.0), proviso)
+
+// ------------------------------------------------------------------ the rules
+def rule_size = 66.0
+// the rewrite, in pieces: its two patterns are what a bubble points at
+def rewrite_segs:
+  egg_segs([[#'pattern, "x * Sum(v, b)"], [#false, " ∧ "], [#'fact, "NotFree(v, x)"],
+            [#false, " ⇒ "], [#'result, "Sum(v, x * b)"]],
+           ~size: rule_size, ~color: rewrite_color)
+def rewrite_line :: pc.Pict:
+  pc.beside(~vert: #'baseline, & for List (seg :~ List in rewrite_segs): seg[1])
+// the analysis: two premises, the line, and the fact they give
+def premises :: pc.Pict:
+  pc.beside(~vert: #'baseline,
+            egg("Sum(v, b)", ~size: rule_size, ~color: analysis_color),
+            pc.blank(~width: rule_size * 1.3, ~height: 1.0),
+            egg("Num(n)", ~size: rule_size, ~color: analysis_color))
+def conclusion :: pc.Pict = egg("NotFree(v, Num(n))", ~size: rule_size, ~color: analysis_color)
+def analysis_rule :: pc.Pict:
+  def w = math.max(premises.width, conclusion.width)
+  pc.stack(~sep: 10.0, ~horiz: #'left,
+           premises,
+           faded(pc.rectangle(~width: w, ~height: 3.0, ~line: #false, ~fill: analysis_color)),
+           conclusion)
+
+// ------------------------------------------------------------------ the page
+// The two rules share a left edge, the wider of them centred on the page, and the
+// identity is centred over them.
+def rules_x = (slide_width - rewrite_line.width) / 2
+def identity_at = [(slide_width - identity_line.width) / 2, 96.0]
+def rewrite_at = [rules_x, 420.0]
+def analysis_at = [rules_x, 660.0]
+
+fun said(s :: String) :: pc.Pict: prose([[s, #'bold]])
+// Over the rewrite, between its two patterns, with a spike down to each.
+def about_multipatterns :: pc.Pict:
+  def words = said("Multipatterns")
+  def [matched, px, py] = egg_seg_at(rewrite_segs, #'pattern, rewrite_at[0], rewrite_at[1])
+  def [fact, fx, fy] = egg_seg_at(rewrite_segs, #'fact, rewrite_at[0], rewrite_at[1])
+  def between = (px + (matched :~ pc.Pict).width + fx) / 2
+  bubble_at(matched, ~spot: [px, py],
+            ~body: [between - make_bubble(words).width / 2, rewrite_at[1] - 170.0],
+            ~content: words, ~also: [[fact, [fx, fy]]])
+// Beside the analysis, pointing at the rule and up at the fact the rewrite asks for.
+def about_analysis :: pc.Pict:
+  def [fact, fx, fy] = egg_seg_at(rewrite_segs, #'fact, rewrite_at[0], rewrite_at[1])
+  bubble_at(analysis_rule, ~spot: analysis_at,
+            ~body: [analysis_at[0] + analysis_rule.width + 130.0, analysis_at[1] + 46.0],
+            ~content: said("Built-in analysis"), ~also: [[fact, [fx, fy]]])
+// and what the two together come to, under everything and about all of it
+def why :: pc.Pict:
+  make_bubble(~color: talk_green, ~padding: 30.0,
+              prose_text("A language, not a library", ~size: 48.0, ~bold: #true))
+
+fun slide_why_egglog():
+  def page = page_canvas()
+  def f_identity = { #'identity: [identity_line, identity_at[0], identity_at[1]] }
+  def f_rewrite = f_identity ++ { #'rewrite: [rewrite_line, rewrite_at[0], rewrite_at[1]] }
+  def f_multi = f_rewrite ++ { #'multi: [about_multipatterns, 0.0, 0.0, band_above] }
+  def f_analysis = f_multi ++ { #'analysis: [analysis_rule, analysis_at[0], analysis_at[1]] }
+  def f_built_in = f_analysis ++ { #'built_in: [about_analysis, 0.0, 0.0, band_above] }
+  def f_why:
+    f_built_in ++ { #'why: [why, (slide_width - why.width) / 2, 920.0, band_above] }
+  magic_slide(page,
+              [Frame(),
+               Frame(~picts: f_identity),
+               Frame(~picts: f_rewrite),
+               Frame(~picts: f_multi),
+               Frame(~picts: f_analysis),
+               Frame(~picts: f_built_in),
+               Frame(~picts: f_why)])

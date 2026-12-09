@@ -1,0 +1,106 @@
+#lang rhombus/and_meta
+// The talk's title slide, and the same picture again at the end.
+//
+// The backdrop is the abstract e-graph the eggcc talk opened on. Over it: the
+// title, what it covers, the speakers, and the school's mark. Nothing else is
+// written here.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/backdrop.rhm" open
+  pict as pc
+  draw
+
+export:
+  talk_title
+  slide_title
+  slide_end
+
+def talk_title = "Unlocking E-Graphs for New Domains"
+def talk_subtitle = "Binders, Effects, Proofs, and More"
+// in the order they speak
+def talk_speakers = "Zachary Tatlock, Saul Shanabrook, Oliver Flatt"
+
+// Where the words sit: the title's left edge is the deck's own left margin, and the
+// block of title, subtitle and names is centred a little above the middle of the
+// slide. The title is one line, at the largest size that leaves it a margin on the
+// right as wide as the one on its left.
+def title_left = 120.0
+def title_top = 300.0
+def title_size = 92.0
+def subtitle_size = 68.0
+def subtitle_gap = 22.0
+def author_size = 52.0
+def author_gap = 60.0
+
+// A band of near-white behind the words, so they are read against the paper rather
+// than against the graph. It fades in and out at its top and bottom edges instead of
+// starting at a line.
+def band_alpha = 0.88
+fun soft_band(top :: Real, bottom :: Real, ~feather: feather :: Real = 90.0) :: pc.Pict:
+  def strips = 18
+  def step = feather / strips
+  def board = pc.blank(~width: slide_width, ~height: slide_height)
+  fun strip(q :: pc.Pict, y :: Real, h :: Real, a :: Real) :: pc.Pict:
+    put(q, pc.rectangle(~width: slide_width, ~height: h + 1.0,
+                        ~fill: draw.Color(255, 255, 255, a), ~line: #false),
+        0.0, y)
+  def rising:
+    for values(q :~ pc.Pict = board) (i in 0..strips):
+      def u = (i + 1) / strips
+      strip(q, top - feather + i * step, step, band_alpha * u * u * (3.0 - 2.0 * u))
+  def solid = strip(rising, top, bottom - top, band_alpha)
+  for values(q :~ pc.Pict = solid) (i in 0..strips):
+    def u = 1.0 - i / strips
+    strip(q, bottom + i * step, step, band_alpha * u * u * (3.0 - 2.0 * u))
+
+fun words(str :: String, size :: Real, ~bold: bold :: Boolean = #false) :: pc.Pict:
+  pc.text(str,
+          ~font: draw.Font(~in_pixels: #true, ~name: prose_font, ~size: size,
+                           ~weight: if bold | #'bold | #'normal))
+def title_words = words(talk_title, title_size, ~bold: #true)
+def subtitle_words = words(talk_subtitle, subtitle_size)
+def author_words = words(talk_speakers, author_size)
+
+// The title page, as a still: both slides that show it draw exactly this.
+fun title_page() :: pc.Pict:
+  def subtitle_top = title_top + title_words.height + subtitle_gap
+  def author_top = subtitle_top + subtitle_words.height + author_gap
+  def under = as_pict(slide_canvas(~width: slide_width, ~height: slide_height,
+                                   ~background: hex("FFFFFF"),
+                                   at(0.0, 0.0, ~name: "E-graph backdrop",
+                                      backdrop().snapshot().handle)))
+  def banded = put(under, soft_band(title_top - 30.0, author_top + author_words.height + 30.0),
+                   0.0, 0.0)
+  def titled_page = put(banded, title_words, title_left, title_top)
+  def subtitled = put(titled_page, subtitle_words, title_left + 4.0, subtitle_top)
+  def named = put(subtitled, author_words, title_left + 4.0, author_top)
+  // The school's mark, bottom left, as the eggcc title had it. Its picture hangs a
+  // few pixels over the page's edge, and the page keeps its own size all the same:
+  // a title page a little bigger than every other page is centred a little off them.
+  put(named,
+      as_pict(image_pict(media("image2.png"), 616.548, 101.578,
+                         ~crop: [0.121, 0.318, 0.135, 0.37])),
+      -4.619, 984.406)
+    .refocus(named)
+
+fun slide_title():
+  title_page()
+
+// The talk ends where it began. A press says what the speakers came to say, and
+// one more asks for questions.
+fun slide_end():
+  def page = title_page()
+  def together:
+    put(blank_slide,
+        make_bubble(~color: talk_blue, ~padding: 36.0,
+                    prose_text("Let's collaborate!", ~size: 84.0, ~bold: #true)),
+        520.0, 640.0)
+  def ask:
+    put(blank_slide,
+        make_bubble(~color: talk_green, ~padding: 36.0,
+                    prose_text("Questions?", ~size: 84.0, ~bold: #true)),
+        1300.0, 850.0)
+  staged(page, [together, ask])

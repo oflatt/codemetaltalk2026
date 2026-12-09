@@ -1,0 +1,69 @@
+#lang rhombus/and_meta
+// How a tool uses egglog, with Luminal as the tool.
+//
+// Luminal is an inference compiler for ML models that searches for fast kernels,
+// and its search is an egglog program. The slide is the three things every e-graph
+// optimizer does -- insert a program, run the rules, extract -- as the cards the
+// rest of the talk stands on, and under or over each what it is in Luminal:
+//
+//   Insert Program   the model, as a graph of primitive tensor ops
+//   Run Rules        rewrites explore fusions, layouts, schedules
+//   Extraction       candidates are profiled on the GPU; the fastest wins
+//
+// (Luminal's README: "Everything boils down to 15 primitive ops"; "Egglog can
+// choose different kernels, fusions, layouts, schedules, and buffer reuse only
+// when they are equivalent"; candidates are profiled and ranked on the hardware.)
+//
+// The slide opens on Luminal's mark alone, in the corner, which is the picture the
+// logo slide before it ends on: the show cuts between the two.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/stages.rhm" open
+  "../shared/steps.rhm".steps_wire
+  "logos.rhm".luminal_mark
+  "logos.rhm".luminal_home
+  pict as pc
+
+export:
+  slide_luminal
+
+def [c_program, c_rules, c_extract] = stage_row()
+def mark = { #'luminal: [luminal_mark, luminal_home[0], luminal_home[1]] }
+
+fun slide_luminal():
+  def page = page_canvas()
+  fun said(card :~ Map, ~body: body :~ List, rows :~ List) :: List:
+    flow_callout(page, stage_target(card), ~body: body, ~color: talk_blue,
+                 ~content: prose_stack(rows))
+  // The first and the last stand under their cards and the middle one over its own,
+  // so no two are side by side.
+  def b_program:
+    { #'said_program: said(c_program, ~body: [150.0, 716.0],
+                           [[["The model, as a graph of", #'plain]],
+                            [["primitive tensor ops", #'bold]]]) }
+  def b_rules:
+    { #'said_rules: said(c_rules, ~body: [700.0, 178.0],
+                         [[["Rewrites explore", #'plain]],
+                          [["fusions, layouts, schedules", #'bold]]]) }
+  def b_extract:
+    { #'said_extract: said(c_extract, ~body: [1190.0, 716.0],
+                           [[["Candidates profiled on the GPU:", #'plain]],
+                            [["the fastest wins", #'bold]]]) }
+  def one = mark ++ c_program
+  def two = one ++ b_program ++ c_rules
+  def three = two ++ b_rules ++ c_extract
+  magic_slide(
+    page,
+    [Frame(~picts: mark),
+     // a stage, and then what it is in Luminal
+     Frame(~picts: one),
+     Frame(~picts: one ++ b_program),
+     Frame(~picts: two, ~edges: stage_row_edges(2)),
+     Frame(~picts: two ++ b_rules, ~edges: stage_row_edges(2)),
+     Frame(~picts: three, ~edges: stage_row_edges(3)),
+     Frame(~picts: three ++ b_extract, ~edges: stage_row_edges(3))],
+    ~wire: steps_wire)

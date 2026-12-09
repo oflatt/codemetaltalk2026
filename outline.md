@@ -14,6 +14,8 @@ Refer to the general exam report in the thesis folder.
 File structure:
 There will be a talk.rhm importing from subfolders background, effects, compilation, omega, and conclusion
 
+Demos will be not in the slides, we'll alt-tab to egglog demo website. But we should have the .egg files.
+
 
 # todos
 - repo polish

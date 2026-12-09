@@ -1,0 +1,146 @@
+#lang rhombus/and_meta
+// E-graphs in practice: the tools that use them.
+//
+// The grid is the general exam deck's, which took it from the eggcc talk and added
+// two tools (Lean's `egg` tactic and Halide's egglog-based instruction selector).
+//
+//   top:     Herbie    Intel   Lean    Halide    Numba      Cranelift
+//   bottom:  Certora   SQL     CAD     Luminal   MLIR       ...and more
+//
+// "...and more" is the last thing in the grid, bottom right, where a list ends.
+//
+// The slide's last press lets go of every tool but one. Luminal's mark goes up to
+// the corner the next slide keeps it in, and that slide -- how Luminal uses egglog
+// -- opens on exactly the picture this one ends on, so the show cuts between them.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../shared/theme.rhm" open
+  "../slidehelpers/write.rhm".ink_bounds
+  "../slidehelpers/write.rhm".settled
+  "../slidehelpers/write.rhm".manim_smooth
+  pict as pc
+  draw
+
+export:
+  slide_logos
+  luminal_mark
+  luminal_home
+
+// ------------------------------------------------------------------ the grid
+def cols = 6
+def slot_w = slide_width / cols
+def box_w = 250.0
+def box_h = 150.0
+def box_top = [198.0, 658.0]
+def caption_size = 36.0
+def caption_gap = 8.0
+def note_size = 28.0
+def note_gap = 6.0
+def note_color = draw.Color(95, 95, 95)
+fun slot_mid(c :: Int) :: Real: c * slot_w + slot_w / 2
+
+// a logo at the proportions given, scaled to fit the box
+fun fitted(file :: String, w :: Real, h :: Real, ~crop: crop = #false) :: pc.Pict:
+  def k = math.min(box_w / w, box_h / h)
+  as_pict(image_pict(media(file), w * k, h * k, ~crop: crop))
+fun ink_box(p :: pc.Pict) :: List: ink_bounds(p) || [0.0, 0.0, p.width, p.height]
+
+// One tool: its field over its logo, and its name under it where the logo does not
+// say. The answer is the pieces to draw, as `[pict, x, y]`, and the box round all of
+// them, as `[x, y, w, h]`, which is what a bubble points at.
+class Tile(pieces :: List, bounds :: List)
+fun tile(row :: Int, col :: Int, logo :: pc.Pict, captions :~ List,
+         ~note: note :: maybe(String) = #false) :: Tile:
+  def mid = slot_mid(col)
+  def top = box_top[row]
+  def [x0, y0, x1, y1] = ink_box(logo)
+  def logo_piece = [logo, mid - (x1 - x0) / 2 - x0, top + (box_h - (y1 - y0)) / 2 - y0]
+  def word:
+    pc.stack(~sep: 0.0, ~horiz: #'center,
+             & for List (s in captions): prose_text(s, ~size: caption_size, ~arrive: #'pop))
+  def word_piece = [word, mid - word.width / 2, top - caption_gap - word.height]
+  def note_piece:
+    if note
+    | def n = prose_text(note, ~size: note_size, ~color: note_color, ~arrive: #'pop)
+      [n, mid - n.width / 2, top + box_h + note_gap]
+    | #false
+  def pieces = [word_piece, logo_piece] ++ (if note_piece | [note_piece] | [])
+  def half = math.max(box_w, word.width) / 2
+  def y_top = top - caption_gap - word.height
+  def y_bottom = top + box_h + (if note_piece | note_gap + (note_piece[0] :~ pc.Pict).height | 0.0)
+  Tile(pieces, [mid - half, y_top, 2 * half, y_bottom - y_top])
+
+def tiles :~ Map:
+  { #'herbie: tile(0, 0, fitted("image17.png", 558.478, 250.198), ["Floating Point"],
+                   ~note: "(Herbie)"),
+    #'intel: tile(0, 1, fitted("image19.png", 371.484, 246.071), ["RTL Optimization"]),
+    #'lean: tile(0, 2, fitted("lean.png", 2400.0, 900.0), ["Theorem Proving"]),
+    #'halide: tile(0, 3, fitted("halide.png", 460.0, 460.0), ["Image Processing"],
+                   ~note: "(Halide)"),
+    #'numba: tile(0, 4, fitted("image13.png", 280.727, 280.727), ["Python Simulations"]),
+    #'certora: tile(1, 0, fitted("certora.png", 600.0, 174.0), ["Verification"]),
+    #'sql: tile(1, 1, fitted("image15.png", 276.435, 285.65), ["SQL"]),
+    #'cad: tile(1, 2, fitted("image14.png", 375.394, 295.819, ~crop: [0.0, 0.0, 0.1, 0.0]),
+                ["CAD"], ~note: "(Szalinski)"),
+    #'luminal: tile(1, 3, fitted("image18.png", 264.568, 264.568), ["ML Kernels"],
+                    ~note: "(Luminal)"),
+    #'mlir: tile(1, 4, fitted("image20.png", 633.867, 253.547), ["DSL Optimizations"]),
+    #'cranelift: tile(0, 5, fitted("image16.png", 404.626, 232.136), ["WASM"],
+                      ~note: "(Cranelift)") }
+def reading_order:
+  [#'herbie, #'intel, #'lean, #'halide, #'numba, #'cranelift,
+   #'certora, #'sql, #'cad, #'luminal, #'mlir]
+
+// A stage: its pieces on a transparent layer, each at its place on the slide.
+fun layer(pieces :: List) :: pc.Pict:
+  for values(p :~ pc.Pict = blank_slide) ([q, x, y] in pieces): put(p, q, x, y)
+
+// ------------------------------------------------------------------ the one kept
+// Luminal's tile as one picture: its field, its logo and its name, as the grid has
+// them, in the box round all three.
+def luminal_tile :~ Tile = tiles[#'luminal]
+def luminal_group :: pc.Pict:
+  def [bx, by, bw, bh] = luminal_tile.bounds
+  for values(q :~ pc.Pict = pc.blank(~width: bw, ~height: bh)) ([p, x, y] in luminal_tile.pieces):
+    put(q, settled(as_pict(p)), x - bx, y - by)
+// Where it stands on the next slide, and how much bigger: the top left corner,
+// clear of the three stages across the middle of that page.
+def luminal_grow = 1.2
+def luminal_home = [96.0, 70.0]
+def luminal_mark :: pc.Pict = luminal_group.scale(luminal_grow)
+
+fun slide_logos():
+  def page = page_canvas()
+  // One layer for the whole grid, in reading order: `write` plays a layer's parts
+  // in the order they were put down, each starting part way through the one before.
+  def grid:
+    layer(List.append(& for List (key in reading_order): (tiles[key] :~ Tile).pieces))
+  def more:
+    def word = prose_text("…and more!", ~size: 44.0, ~arrive: #'pop)
+    layer([[word, slot_mid(5) - word.width / 2, box_top[1] + (box_h - word.height) / 2]])
+  // The press that moves on. Everything but Luminal fades where it stands, in the
+  // first half of the press, while Luminal's tile goes to the corner and grows. The
+  // first picture is the grid as it rests; the last is the next slide's first.
+  def others:
+    settled(
+      pc.overlay(~horiz: #'left, ~vert: #'top,
+                 layer(List.append(& for List (key in reading_order):
+                                       if key == #'luminal | [] | (tiles[key] :~ Tile).pieces)),
+                 more))
+  def [from_x, from_y, _, _] = luminal_tile.bounds
+  def [to_x, to_y] = luminal_home
+  def letting_go:
+    pc.animate(~extent: 1.3, ~bend: fun (x): x,
+               fun (t):
+                 def u = manim_smooth(t)
+                 def left = 1.0 - clamp01(t / 0.5)
+                 def under:
+                   if left > 0.0
+                   | pc.overlay(~horiz: #'left, ~vert: #'top, page, others.alpha(left))
+                   | page
+                 put(under, luminal_group.scale(lerp(1.0, luminal_grow, u)),
+                     lerp(from_x, to_x, u), lerp(from_y, to_y, u))
+                   .refocus(page))
+  pc.switch(staged(page, [grid, more]), letting_go)
