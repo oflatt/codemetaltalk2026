@@ -41,33 +41,39 @@ On a machine with no display, prefix a command with `xvfb-run -a`.
 
 ## Running order
 
-| # | Slide | File | From |
-|---|---|---|---|
-| 1 | Title | `background/title.rhm` | new |
-| 2 | E-graphs in practice (logos) | `background/logos.rhm` | generals, without its bubbles |
-| 3 | How a tool uses egglog: Luminal | `background/luminal.rhm` | new |
-| | *demo: `demos/01-intro.egg`* | | |
-| 4 | Why egglog: multipatterns and analysis | `background/why_egglog.rhm` | new |
-| 5 | The logos again: which tools need proofs, effects, binding, analysis | `background/logos.rhm` | generals |
-| 6 | Outline | `divider` in `shared/theme.rhm` | |
-| 7 | The `update` example | `effects/updates.rhm` | generals (eggcc talk) |
-| 8 | The effectful pipeline | `effects/workflow.rhm` | generals (eggcc talk) |
-| 9–10 | Extraction time, performance | `effects/results.rhm` | generals (eggcc talk) |
-| | *demo: `demos/02-effect-safe-extraction.egg`* | | |
-| 11 | Outline | | |
-| 12 | The ideal pipeline | `compilation/pipeline.rhm` | generals |
-| 13 | E-graph landscape in 2025 | `compilation/landscape.rhm` | generals |
-| 14 | Two architectures, and the languages between the passes | `compilation/architecture.rhm` | generals |
-| 15 | Equality edges as `Eq` terms, then `UF` terms | `compilation/eq_terms.rhm` | generals |
-| 16 | The congruence pass | `compilation/lowering.rhm` | generals |
-| 17 | One more extension is one more pass | `compilation/extensions.rhm` | new |
-| | *demo: `demos/03-proofs.egg`* | | |
-| 18 | Outline | | |
-| 19 | Two loops, and coinductive rebuilding | `omega/cycles.rhm` | new, a draft |
-| 20 | Outline | | |
-| 21 | Who checks the checker? | `compilation/pipeline.rhm` | generals |
-| 22 | Rules as Lean theorems | `conclusion/lean.rhm` | generals |
-| 23 | Title again | `background/title.rhm` | new |
+Each row's **Owner** is responsible for both presenting and writing/updating
+that slide or demo. The seminar slot is 1 hour (Mon Dec 14, 12–1pm PST); rough
+durations below target **40m** of slides and demos (~20m for Q&A: background 9m,
+effects 9m, compilation 10m, omega 8m, future work 4m).
+
+| # | Slide | Owner | Duration | Elapsed | File | From |
+|---|---|---|---|---|---|---|
+| 1 | Title | Zach | 1m | 1m | `background/title.rhm` | new |
+| 2 | E-graphs in practice (logos) | Oliver | 1.5m | 2.5m | `background/logos.rhm` | generals, without its bubbles |
+| 3 | How a tool uses egglog: Luminal | Oliver | 1.5m | 4m | `background/luminal.rhm` | new |
+| | *demo: `demos/01-intro.egg`* | Saul | 2.5m | 6.5m | | |
+| 4 | Why egglog: multipatterns and analysis | Zach | 1.5m | 8m | `background/why_egglog.rhm` | new |
+| 5 | The logos again: which tools need proofs, effects, binding, analysis | Zach | 1m | 9m | `background/logos.rhm` | generals |
+| 6 | Outline | Oliver | — | 9m | `divider` in `shared/theme.rhm` | |
+| 7 | The `update` example | Oliver | 3m | 12m | `effects/updates.rhm` | generals (eggcc talk) |
+| 8 | The effectful pipeline | Oliver | 1.5m | 13.5m | `effects/workflow.rhm` | generals (eggcc talk) |
+| 9–10 | Extraction time, performance | Oliver | 2m | 15.5m | `effects/results.rhm` | generals (eggcc talk) |
+| | *demo: `demos/02-effect-safe-extraction.egg`* | Oliver | 2.5m | 18m | | |
+| 11 | Outline | Saul | — | 18m | | |
+| 12 | The ideal pipeline | Saul | 1m | 19m | `compilation/pipeline.rhm` | generals |
+| 13 | E-graph landscape in 2025 | Saul | 1m | 20m | `compilation/landscape.rhm` | generals |
+| 14 | Two architectures, and the languages between the passes | Saul | 2m | 22m | `compilation/architecture.rhm` | generals |
+| 15 | Equality edges as `Eq` terms, then `UF` terms | Saul | 1.5m | 23.5m | `compilation/eq_terms.rhm` | generals |
+| 16 | The congruence pass | Saul | 1.5m | 25m | `compilation/lowering.rhm` | generals |
+| 17 | One more extension is one more pass | Saul | 1m | 26m | `compilation/extensions.rhm` | new |
+| | *demo: `demos/03-proofs.egg`* | Saul | 2m | 28m | | |
+| 18 | Outline | Zach | — | 28m | | |
+| 19 | Two loops, and coinductive rebuilding | Zach | 8m | 36m | `omega/cycles.rhm` | new, a draft (section budget) |
+| 20 | Outline | Oliver | — | 36m | | |
+| 21 | Who checks the checker? | Oliver | 1m | 37m | `compilation/pipeline.rhm` | generals |
+| 22 | Rules as Lean theorems | Oliver | 2m | 39m | `conclusion/lean.rhm` | generals |
+| 23 | Title again | Zach | 1m | 40m | `background/title.rhm` | new |
+| | **Total** | | **40m** | | | |
 
 ## Notes on the content
 
@@ -80,3 +86,6 @@ On a machine with no display, prefix a command with `xvfb-run -a`.
   paper's.
 - The Lean on slide 22 is a sketch of a proposed interface; no prototype exists.
 - What slide 3 says about Luminal is taken from Luminal's README.
+- Slide 23 currently ends with "Let's collaborate!" / "Questions?". A planned
+  closing update is to cover how to get started with and install egglog and how
+  to open GitHub issues.
