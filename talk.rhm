@@ -70,7 +70,7 @@ def all_slides:
   [slide_title,
    // where e-graphs came from, and the thread each section picks up
    drawn_in(slide_arc),
-   slide_stars,
+   drawn_in(slide_stars),
    // how e-graphs are used
    drawn_in(slide_logos),
    slide_luminal,

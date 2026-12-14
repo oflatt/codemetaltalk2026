@@ -1,15 +1,144 @@
 #lang rhombus/and_meta
+// GitHub stars for egg and egglog, drawn rather than imported.
+//
+// This was a picture from star-history.com. It is drawn now, the way the eggcc
+// charts in `effects/plots.rhm` are, for the same reason: a picture of a chart
+// cannot grow. Each curve draws itself from the left, with its count running up
+// beside its name, so what is watched is the stars arriving. egg's comes as the
+// slide does and egglog's on a press.
+//
+// The numbers are in `stars.json`: how many of today's stargazers had starred each
+// repo by the end of each week, which is what star-history plots. To bring it up
+// to date, list the stars again and count them by week:
+//
+//   gh api -H "Accept: application/vnd.github.star+json" --paginate \
+//     "repos/egraphs-good/egg/stargazers?per_page=100" --jq '.[].starred_at'
+//
+// Each series is a list of [year, as a fraction; stars by then].
 
 import:
   "../slidehelpers/glide/runtime.rhm" open
   "../slidehelpers/main.rhm" open
   "../shared/theme.rhm" open
+  lib("json/main.rkt") as json
+  lib("racket/base.rkt") as rkt
+  rhombus/runtime_path
   pict as pc
+  draw
 
 export:
   slide_stars
 
+runtime_path.def stars_path: "stars.json"
+def stars :~ Map:
+  rkt.#{call-with-input-file}(stars_path, json.#{read-json})
+
+// ------------------------------------------------------------------- the ink
+def plot_line = draw.Color(40, 40, 40)
+def plot_grid = draw.Color(205, 205, 205)
+def egg_color = draw.Color(31, 119, 180)
+def egglog_color = draw.Color(214, 69, 40)
+def axis_face = draw.Font(~in_pixels: #true, ~name: prose_font, ~size: 34.0)
+def name_face = draw.Font(~in_pixels: #true, ~name: prose_font, ~size: 44.0, ~weight: #'bold)
+def count_face = draw.Font(~in_pixels: #true, ~name: prose_font, ~size: 36.0)
+def caption_face = draw.Font(~in_pixels: #true, ~name: prose_font, ~size: 44.0, ~weight: #'bold)
+fun axis_text(s :: String) :: pc.Pict: pc.text(s, ~font: axis_face)
+
+fun ease(t :: Real) :: Real: t * t * (3.0 - 2.0 * t)
+fun pen(c, w :: Real) :: draw.Pen:
+  draw.Pen(~color: c, ~width: w, ~cap: #'round, ~join: #'round)
+
+// 1887 as "1,887"
+fun with_commas(n :: Int) :: String:
+  def s = to_string(n)
+  if s.length() <= 3
+  | s
+  | with_commas(n div 1000) +& "," +& s.substring(s.length() - 3, s.length())
+
+// ----------------------------------------------------------------- the chart
+def plot_w = 1300.0
+def plot_h = 680.0
+def plot_x = 210.0
+def plot_y = 210.0
+def year_lo = 2019.25
+def year_hi = 2027.0
+def stars_hi = 2000.0
+
+fun xv(year :: Real) :: Real: plot_w * (year - year_lo) / (year_hi - year_lo)
+fun yv(n :: Real) :: Real: plot_h * (1.0 - n / stars_hi)
+
+// A series as [name, color, points], its points a list of [year, stars].
+fun series(key, name :: String, c) :: List:
+  def pts :~ List:
+    for List (p :~ PairList in stars[key] :~ PairList): [p[0], p[1]]
+  [name, c, pts]
+def all_series :~ List:
+  [series(#'egg, "egg", egg_color), series(#'egglog, "egglog", egglog_color)]
+
+// How many of a series' points the pen has passed at `k` of its press. The points
+// are a week apart, so this is the pen moving evenly through the years.
+fun reached(pts :~ List, k :: Real) :: Int:
+  math.max(1, math.min(pts.length(), math.exact(math.floor(pts.length() * ease(k)))))
+
+fun curves(ks :~ List) :: pc.Pict:
+  pc.dc(fun (dc :: draw.DC, dx :: Real, dy :: Real):
+          dc.pen := pen(plot_grid, 1.5)
+          for (n in [500.0, 1000.0, 1500.0, 2000.0]):
+            dc.line(draw.Point(dx, dy + yv(n)), draw.Point(dx + plot_w, dy + yv(n)))
+          for (s :~ List in all_series, k :~ Real in ks):
+            skip_when k <= 0.0
+            def pts :~ List = s[2]
+            def upto = reached(pts, k)
+            def line:
+              for List (i in 0..upto):
+                def p :~ List = pts[i]
+                draw.Point(dx + xv(p[0] :~ Real), dy + yv(p[1] :~ Real))
+            when line.length() > 1
+            | dc.pen := pen(s[1], 6.0)
+              dc.lines(line),
+        ~width: plot_w, ~height: plot_h)
+
+// The chart on a slide-sized layer. `ks` is how far each curve has been drawn.
+fun chart(ks :~ List) :: pc.Pict:
+  def frame:
+    pc.dc(fun (dc :: draw.DC, dx :: Real, dy :: Real):
+            dc.pen := pen(plot_line, 3.0)
+            dc.line(draw.Point(dx, dy), draw.Point(dx, dy + plot_h))
+            dc.line(draw.Point(dx, dy + plot_h), draw.Point(dx + plot_w, dy + plot_h)),
+          ~width: plot_w, ~height: plot_h)
+  def start = put(blank_slide, frame, plot_x, plot_y)
+  def with_y:
+    for values(q :~ pc.Pict = start) (n in [0, 500, 1000, 1500, 2000]):
+      def lab = axis_text(with_commas(n))
+      put(q, lab, plot_x - 16.0 - lab.width, plot_y + yv(n) - lab.height / 2)
+  def with_x:
+    for values(q :~ pc.Pict = with_y) (year in 2020..2027):
+      def lab = axis_text(to_string(year))
+      put(q, lab, plot_x + xv(year) - lab.width / 2, plot_y + plot_h + 14.0)
+  def caption = pc.text("GitHub stars", ~font: caption_face)
+  def captioned = put(with_x, caption, plot_x + (plot_w - caption.width) / 2, plot_y - 110.0)
+  // each curve named out to the right of where it ends, and under the name the
+  // stars it has so far: the count runs up as the pen does
+  def named:
+    for values(q :~ pc.Pict = captioned) (s :~ List in all_series, k :~ Real in ks):
+      skip_when k <= 0.0
+      def pts :~ List = s[2]
+      def last :~ List = pts[pts.length() - 1]
+      def now :~ List = pts[reached(pts, k) - 1]
+      def fade = math.min(1.0, k * 1.6)
+      def name = pc.text(s[0], ~font: name_face).colorize(s[1]).alpha(fade)
+      def count:
+        pc.text(with_commas(now[1]) +& " stars", ~font: count_face).colorize(s[1]).alpha(fade)
+      def x = plot_x + plot_w + 34.0
+      def y = plot_y + yv(last[1] :~ Real) - name.height / 2
+      put(put(q, name, x, y), count, x, y + name.height + 2.0)
+  put(named, curves(ks), plot_x, plot_y)
+
 fun slide_stars():
-  def h = slide_height - 48.0
-  def chart = image_pict(media("star-history.jpg"), h * 2000 / 1578, h)
-  pc.overlay(page_canvas(), as_pict(chart))
+  def page = page_canvas()
+  fun scene(ks :~ List) :: pc.Pict:
+    pc.overlay(~horiz: #'left, ~vert: #'top, page, chart(ks))
+  // long enough to watch a curve being drawn, which is the point of drawing it
+  pc.switch(scene([0.0, 0.0]),
+            pc.animate(~extent: 1.6, fun (t): scene([t, 0.0])),
+            pc.animate(~extent: 1.4, fun (t): scene([1.0, t])))

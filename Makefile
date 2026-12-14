@@ -21,7 +21,7 @@ SECTIONS := shared background effects compilation omega conclusion
 SOURCES := $(wildcard *.rhm) $(foreach d,$(SECTIONS),$(wildcard $(d)/*.rhm)) \
 	$(wildcard slidehelpers/*.rhm) $(wildcard slidehelpers/glide/*.rhm) \
 	$(wildcard slidehelpers/glide/*.rkt) $(wildcard slidehelpers/fonts/*) \
-	$(wildcard shared/media/*) effects/profile.json
+	$(wildcard shared/media/*) effects/profile.json background/stars.json
 
 .PHONY: all show view frames check clean
 
