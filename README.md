@@ -65,7 +65,7 @@ effects 9m, compilation 10m, omega 8m, future work 4m).
 | 14 | Why proofs? | Saul | 1m | 22m | `compilation/why_proofs.rhm` | new |
 | | *demo: `demos/03-proofs.egg`* | Saul | 2m | 24m | | |
 | 15 | Equality as union-find terms | Saul | 1m | 25m | `compilation/eq_terms.rhm` | generals |
-| 16 | Proofs as a front-end pass | Saul | 1.5m | 26.5m | `compilation/lowering.rhm` | generals |
+| 16 | The congruence pass | Saul | 1.5m | 26.5m | `compilation/lowering.rhm` | generals |
 | 17 | One more extension is one more pass | Saul | 1.5m | 28m | `compilation/extensions.rhm` | new |
 | 18 | Outline | Zach | — | 28m | | |
 | 19 | Two loops, and coinductive rebuilding | Zach | 8m | 36m | `omega/cycles.rhm` | new, a draft (section budget) |
