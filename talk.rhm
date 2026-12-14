@@ -8,9 +8,9 @@
 //   slidehelpers/  the drawing library, copied from the general exam deck
 //   shared/        this deck's sections, palette, artwork and bands, and the
 //                  pieces more than one section draws with
-//   background/    the title, where e-graphs came from, e-graphs in practice,
-//                  how a tool uses egglog, why egglog, and the extensions
-//                  real tools need
+//   background/    the title, where e-graphs came from, GitHub stars,
+//                  e-graphs in practice, how a tool uses egglog, why egglog,
+//                  and the extensions real tools need
 //   effects/       effect-safe extraction
 //   compilation/   extensions by compilation: proofs and binders
 //   omega/         omega e-graphs

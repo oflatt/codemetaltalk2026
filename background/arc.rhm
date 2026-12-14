@@ -15,8 +15,8 @@
 // room for its words. The line is not to scale: the points are evenly spaced,
 // and the years say when.
 //
-// The slide follows the title and comes before the logo wall, which is the
-// arc's "today" in tools.
+// The slide follows the title and comes before the GitHub stars and the logo
+// wall, which are the arc's "today" in tools.
 
 import:
   "../slidehelpers/glide/runtime.rhm" open
