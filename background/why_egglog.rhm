@@ -119,7 +119,7 @@ def about_analysis :: pc.Pict:
   def [fact, fx, fy] = egg_seg_at(rewrite_segs, #'fact, rewrite_at[0], rewrite_at[1])
   bubble_at(analysis_rule, ~spot: analysis_at,
             ~body: [analysis_at[0] + analysis_rule.width + 130.0, analysis_at[1] + 46.0],
-            ~content: said("Built-in analysis"), ~also: [[fact, [fx, fy]]])
+            ~content: said("Analysis as rules"), ~also: [[fact, [fx, fy]]])
 // and what the two together come to, under everything and about all of it
 def why :: pc.Pict:
   make_bubble(~color: talk_green, ~padding: 30.0,
@@ -131,14 +131,14 @@ fun slide_why_egglog():
   def f_rewrite = f_identity ++ { #'rewrite: [rewrite_line, rewrite_at[0], rewrite_at[1]] }
   def f_multi = f_rewrite ++ { #'multi: [about_multipatterns, 0.0, 0.0, band_above] }
   def f_analysis = f_multi ++ { #'analysis: [analysis_rule, analysis_at[0], analysis_at[1]] }
-  def f_built_in = f_analysis ++ { #'built_in: [about_analysis, 0.0, 0.0, band_above] }
+  def f_as_rules = f_analysis ++ { #'as_rules: [about_analysis, 0.0, 0.0, band_above] }
   def f_why:
-    f_built_in ++ { #'why: [why, (slide_width - why.width) / 2, 920.0, band_above] }
+    f_as_rules ++ { #'why: [why, (slide_width - why.width) / 2, 920.0, band_above] }
   magic_slide(page,
               [Frame(),
                Frame(~picts: f_identity),
                Frame(~picts: f_rewrite),
                Frame(~picts: f_multi),
                Frame(~picts: f_analysis),
-               Frame(~picts: f_built_in),
+               Frame(~picts: f_as_rules),
                Frame(~picts: f_why)])
