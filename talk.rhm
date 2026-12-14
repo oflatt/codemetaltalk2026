@@ -8,8 +8,9 @@
 //   slidehelpers/  the drawing library, copied from the general exam deck
 //   shared/        this deck's sections, palette, artwork and bands, and the
 //                  pieces more than one section draws with
-//   background/    the title, e-graphs in practice, how a tool uses egglog, why
-//                  egglog, and the extensions real tools need
+//   background/    the title, where e-graphs came from, e-graphs in practice,
+//                  how a tool uses egglog, why egglog, and the extensions
+//                  real tools need
 //   effects/       effect-safe extraction
 //   compilation/   extensions by compilation: proofs and binders
 //   omega/         omega e-graphs
@@ -22,6 +23,7 @@ import:
   "slidehelpers/glide/runtime.rhm" open
   "shared/theme.rhm" open
   "background/title.rhm" open
+  "background/arc.rhm" open
   "background/logos.rhm" open
   "background/luminal.rhm" open
   "background/why_egglog.rhm" open
@@ -65,6 +67,8 @@ def update_lift = 90.0
 
 def all_slides:
   [slide_title,
+   // where e-graphs came from, and the thread each section picks up
+   drawn_in(slide_arc),
    // how e-graphs are used
    drawn_in(slide_logos),
    slide_luminal,

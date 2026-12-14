@@ -1,0 +1,115 @@
+#lang rhombus/and_meta
+// The arc: where e-graphs came from, and the thread of it each section picks up.
+//
+// A line across the page, and on it, a press each, left to right:
+//
+//   1980   E-graphs              congruence closure (Nelson)
+//   2009   Equality saturation   rewrite, then extract
+//   2021   egg                   fast and reusable
+//   2022   Proofs                small proofs from the e-graph
+//   2023   egglog                e-graphs + Datalog
+//   2025   Slotted e-graphs      binders
+//   Today  the challenges        what this talk takes on, section by section
+//
+// The milestones take turns above and below the line, so each has two slots'
+// room for its words. The line is not to scale: the points are evenly spaced,
+// and the years say when.
+//
+// The slide follows the title and comes before the logo wall, which is the
+// arc's "today" in tools.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../shared/theme.rhm" open
+  pict as pc
+  draw
+
+export:
+  slide_arc
+
+// [year, name, what it is]
+def milestones:
+  [["1980", "E-graphs", "congruence closure (Nelson)"],
+   ["2009", "Equality saturation", "rewrite, then extract"],
+   ["2021", "egg", "fast and reusable"],
+   ["2022", "Proofs", "small proofs from the e-graph"],
+   ["2023", "egglog", "e-graphs + Datalog"],
+   ["2025", "Slotted e-graphs", "binders"]]
+
+// The challenges this talk takes on, in the order of its sections: effects,
+// then proofs and binders together, then cycles.
+def challenges = ["Effects", "Proofs", "Binders", "Cycles"]
+
+// ------------------------------------------------------------------ the line
+def line_y = 500.0
+def line_left = 110.0
+def line_right = 1810.0
+def line_color = draw.Color(150, 150, 150)
+def dot_size = 26.0
+def tick_len = 36.0
+def year_size = 52.0
+def name_size = 42.0
+def gloss_size = 32.0
+def gloss_color = draw.Color(95, 95, 95)
+def page_margin = 60.0
+
+// Seven points, the last one today's, evenly spaced inside the line's ends.
+def points = milestones.length() + 1
+def first_x = 200.0
+def last_x = 1720.0
+fun point_x(i :: Int) :: Real:
+  first_x + i * (last_x - first_x) / (points - 1)
+// The first point's words go under the line, and they alternate from there,
+// so today's, the last, is under it too, where the page has room for them.
+fun below(i :: Int) :: Boolean: i mod 2 == 0
+
+fun layer(pieces :: List) :: pc.Pict:
+  for values(p :~ pc.Pict = blank_slide) ([q, x, y] in pieces): put(p, q, x, y)
+
+def axis :: pc.Pict:
+  pc.rectangle(~width: line_right - line_left, ~height: 4.0,
+               ~fill: line_color, ~line: #false)
+
+// A point's dot, its tick toward its words, and the words, centred on the point.
+fun point_layer(i :: Int, words :: pc.Pict) :: pc.Pict:
+  def x = point_x(i)
+  def dot = pc.circle(~size: dot_size, ~fill: talk_blue, ~line: #false)
+  def tick:
+    pc.rectangle(~width: 3.0, ~height: tick_len, ~fill: line_color, ~line: #false)
+  def tick_y = if below(i) | line_y + dot_size / 2 | line_y - dot_size / 2 - tick_len
+  def words_y:
+    if below(i)
+    | line_y + dot_size / 2 + tick_len + 8.0
+    | line_y - dot_size / 2 - tick_len - 8.0 - words.height
+  // centred on the point, unless that would push them off the page
+  def words_x = math.max(page_margin, math.min(x - words.width / 2,
+                                               slide_width - page_margin - words.width))
+  layer([[tick, x - 1.5, tick_y],
+         [dot, x - dot_size / 2, line_y - dot_size / 2],
+         [words, words_x, words_y]])
+
+fun milestone_words(year :: String, name :: String, gloss :: String) :: pc.Pict:
+  pc.stack(~sep: 6.0, ~horiz: #'center,
+           prose_text(year, ~size: year_size, ~bold: #true, ~color: talk_blue,
+                      ~arrive: #'pop),
+           prose_text(name, ~size: name_size, ~bold: #true, ~arrive: #'pop),
+           prose_text(gloss, ~size: gloss_size, ~color: gloss_color))
+
+// Today: the word on its point, and under it the challenges, in a bubble.
+def today_words :: pc.Pict:
+  def rows:
+    for List (c in challenges):
+      [[c, #'bold]]
+  pc.stack(~sep: 14.0, ~horiz: #'center,
+           prose_text("Today", ~size: year_size, ~bold: #true, ~color: talk_blue,
+                      ~arrive: #'pop),
+           make_bubble(~color: talk_blue, ~padding: 24.0, prose_stack(rows)))
+
+fun slide_arc():
+  def page = page_canvas()
+  def line = layer([[axis, line_left, line_y - 2.0]])
+  def marks:
+    for List ([year, name, gloss] in milestones, i in 0..):
+      point_layer(i, milestone_words(year, name, gloss))
+  staged(page, [line] ++ marks ++ [point_layer(points - 1, today_words)])
