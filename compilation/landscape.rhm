@@ -59,7 +59,7 @@ fun slide_landscape():
                              "Proofs lack multipatterns and analysis"), 1050.0, 252.0] }
   def slotted:
     egg ++ { #'slotted: [engine("slotted", "6k lines of Rust",
-                                "Analysis lacks binder support"), 1050.0, 435.0] }
+                                "Binders/functions, no multipatterns"), 1050.0, 435.0] }
   def egglog:
     slotted ++ { #'egglog: [engine("egglog", "40k lines of Rust", ""), 1050.0, 618.0] }
   def question:
