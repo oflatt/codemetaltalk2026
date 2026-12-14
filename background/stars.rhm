@@ -1,0 +1,15 @@
+#lang rhombus/and_meta
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../shared/theme.rhm" open
+  pict as pc
+
+export:
+  slide_stars
+
+fun slide_stars():
+  def h = slide_height - 48.0
+  def chart = image_pict(media("star-history.jpg"), h * 2000 / 1578, h)
+  pc.overlay(page_canvas(), as_pict(chart))

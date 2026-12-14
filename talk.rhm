@@ -24,6 +24,7 @@ import:
   "shared/theme.rhm" open
   "background/title.rhm" open
   "background/arc.rhm" open
+  "background/stars.rhm" open
   "background/logos.rhm" open
   "background/luminal.rhm" open
   "background/why_egglog.rhm" open
@@ -69,6 +70,7 @@ def all_slides:
   [slide_title,
    // where e-graphs came from, and the thread each section picks up
    drawn_in(slide_arc),
+   slide_stars,
    // how e-graphs are used
    drawn_in(slide_logos),
    slide_luminal,
