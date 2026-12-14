@@ -4,6 +4,7 @@
 #   make show          run the talk
 #   make show SKIP=9   run it from slide 10, without building the nine before
 #   make show TEMPO=0.6  run it at 0.6 of the slides' own speed (1, full speed, if not said)
+#   make view          run it in a window, for iterating; takes SKIP and TEMPO too
 #   make frames        render every epoch to frames/ as PNGs, for checking a change
 #   make check         list every press and every turn between slides, and fail on anything
 #                      wrong: a press that changes nothing, ink past the page, a bad pan
@@ -22,7 +23,7 @@ SOURCES := $(wildcard *.rhm) $(foreach d,$(SECTIONS),$(wildcard $(d)/*.rhm)) \
 	$(wildcard slidehelpers/glide/*.rkt) $(wildcard slidehelpers/fonts/*) \
 	$(wildcard shared/media/*) effects/profile.json
 
-.PHONY: all show frames check clean
+.PHONY: all show view frames check clean
 
 all: talk.pdf
 
@@ -37,6 +38,10 @@ talk.pdf: $(SOURCES)
 # Drawn straight to the screen every frame is right, and the presses keep their time.
 show:
 	$(if $(TEMPO),TALK_TEMPO=$(TEMPO) )$(RACKET) talk.rhm --no-prefetch $(if $(SKIP),--skip $(SKIP))
+
+# The same, in a window with a title bar rather than the whole screen.
+view:
+	$(if $(TEMPO),TALK_TEMPO=$(TEMPO) )$(RACKET) talk.rhm --no-prefetch $(if $(SKIP),--skip $(SKIP)) --keep-titlebar --size 1280 720
 
 frames:
 	$(RACKET) snapshot.rhm $(FRAMES)

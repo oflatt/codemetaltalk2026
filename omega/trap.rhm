@@ -1,0 +1,195 @@
+#lang rhombus/and_meta
+// Omega e-graphs: the trap. Assuming "equal until shown otherwise" is not safe.
+//
+// PROVISIONAL DRAFT.
+//
+//   0 + 1
+//   0 + 2
+//   0 + x ⇒ x
+//
+// Two terms and a sound rule. The rule fires on each term: the + node of `0 + 1`
+// joins the class of 1, and that class now holds a cycle -- a + whose second
+// operand is its own class -- which unfolds to 0 + (0 + (0 + ...)). The class of 2
+// holds the same infinite term. Rebuilding that assumes two classes equal until
+// shown otherwise (the counters' slide) finds nothing against 1 = 2, and merges
+// them. The rule was sound; the infinite term is not a program: every number q
+// satisfies q = 0 + q, so it has no one value.
+//
+// The slide is one scene, in the counters' layout: the program on the left, a line
+// a press, and its graph on the right when the line is. Then the rule; for each
+// term, a press that fills what the rule matched in gold, then the firing as a
+// dashed line in the colour of an equality that holds; what each class now holds;
+// the question between 1 and 2; the wrong merge, in red; and why.
+//
+// The graph follows the deck's rule -- operands above, arrows pointing up at them.
+// 1 and 2 are the top row, the 0 both terms share sits lower between them, and the
+// two + nodes are under all three. A + points up at its 1 (or 2), and the firing's
+// dashed line runs beside that arrow, so the two lines between them read as the
+// cycle. The question between 1 and 2 runs straight across the top row, over the 0
+// and clear of every other line.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/egraph.rhm" open
+  "../shared/eggmath.rhm" open
+  pict as pc
+  draw
+
+export:
+  slide_omega_trap
+
+// The rule in the blue of the deck's first rule; an equality supposed, one that
+// holds, and one that is wrong.
+def rule_color = draw.Color(4, 51, 255)
+def supposed_color = draw.Color(150, 150, 150)
+def held_color = draw.Color(120, 60, 170)
+def wrong_color = draw.Color(220, 30, 30)
+
+// ------------------------------------------------------------------ the program
+def prog_size = 64.0
+def prog_x = 100.0
+def line_1_y = 260.0
+def line_2_y = 370.0
+def rule_y = 520.0
+def line_1 :: pc.Pict = egg("0 + 1", ~size: prog_size)
+def line_2 :: pc.Pict = egg("0 + 2", ~size: prog_size)
+def rule_line :: pc.Pict = egg("0 + x ⇒ x", ~size: prog_size, ~color: rule_color)
+
+// ------------------------------------------------------------------ the graph
+fun leaf_node(label :: String, ~fill: fill :: String = node_white) :: pc.Pict:
+  graph_node(~width: 88.0, ~height: 88.0, ~adj: "30640", ~line: "000000", ~line_width: 4.0,
+             ~fill: fill, ~label: node_label(label, ~size: 44.0))
+def nodes :~ Map:
+  { #'one: leaf_node("1"),
+    #'zero: leaf_node("0"),
+    #'two: leaf_node("2"),
+    #'plus_1: leaf_node("+"),
+    #'plus_2: leaf_node("+") }
+// A + the rule has just matched: the same node, filled gold, so it turns in place.
+def matched_nodes :~ Map:
+  { #'plus_1: leaf_node("+", ~fill: node_match),
+    #'plus_2: leaf_node("+", ~fill: node_match) }
+def col_1 = 1000.0
+def col_0 = 1330.0
+def col_2 = 1660.0
+def top_row = 260.0
+def zero_row = 440.0
+def plus_row = 640.0
+def layout :~ Map:
+  { #'one: [col_1, top_row], #'zero: [col_0, zero_row], #'two: [col_2, top_row],
+    #'plus_1: [(col_1 + col_0) / 2, plus_row], #'plus_2: [(col_0 + col_2) / 2, plus_row] }
+fun placed(keys :~ List, ~matched: matched :~ List = []) :: Map:
+  for values(m :~ Map = {}) (key in keys):
+    def [cx :: Real, cy :: Real] = layout[key]
+    def p :~ pc.Pict = if matched.contains(key) | matched_nodes[key] | nodes[key]
+    m ++ { key: [p, cx - p.width / 2, cy - p.height / 2] }
+
+// Edges. `#'op` is a term pointing up at an operand; `#'own` the same, slid aside
+// so the firing's dashed line can run beside it. The rest are dashed lines between
+// two classes: equal by the rule, asked about, and wrongly merged.
+def own_slide = 18.0
+def edges_1 = [[#'op, #'plus_1, #'zero], [#'own, #'plus_1, #'one, 1]]
+def edges_2 = [[#'op, #'plus_2, #'zero], [#'own, #'plus_2, #'two, -1]]
+def fired_1 = [[#'eq_held, #'plus_1, #'one, -1]]
+def fired_2 = [[#'eq_held, #'plus_2, #'two, 1]]
+def asked = [[#'eq_asked, #'one, #'two]]
+def merged = [[#'eq_wrong, #'one, #'two]]
+
+def question_mark :: pc.Pict:
+  prose_text("?", ~size: 64.0, ~bold: #true, ~color: supposed_color, ~arrive: #'pop)
+fun trap_wire(layer :: pc.Pict, es :~ List, at :~ Map) :: pc.Pict:
+  fun dashed(q, from, to, color, ~shift: shift = 0.0, ~label: label = #false):
+    arrow(~on: q, from, to, ~style: #'line, ~line_style: #'short_dash,
+          ~color: color, ~line_width: 5, ~gap: 8, ~shift: shift,
+          ~label: label, ~label_dy: -14)
+  for values(q :~ pc.Pict = layer) (e :~ List in es):
+    def from = at[e[1]]
+    def to = at[e[2]]
+    match e[0]
+    | #'op: arrow(~on: q, from, to)
+    | #'own: arrow(~on: q, from, to, ~shift: e[3] * own_slide)
+    | #'eq_held: dashed(q, from, to, held_color, ~shift: e[3] * own_slide)
+    | #'eq_asked: dashed(q, from, to, supposed_color, ~label: question_mark)
+    | #'eq_wrong: dashed(q, from, to, wrong_color)
+    | ~else: q
+
+// ------------------------------------------------------------------ the bubbles
+// What each class holds now, under the graph and pointing up at both + nodes.
+def holds :: pc.Pict:
+  def words:
+    pc.stack(~sep: 10.0, ~horiz: #'left,
+             prose([["1 and 2 each hold", #'bold]]),
+             egg("0 + (0 + (0 + …))", ~size: 44.0))
+  def body = make_bubble(words)
+  def p1 :~ pc.Pict = nodes[#'plus_1]
+  def p2 :~ pc.Pict = nodes[#'plus_2]
+  def [x1, y1] = layout[#'plus_1]
+  def [x2, y2] = layout[#'plus_2]
+  bubble_at(p1, ~spot: [x1 - p1.width / 2, y1 - p1.height / 2],
+            ~body: [col_0 - body.width / 2, plus_row + 150.0],
+            ~padding: 24.0, ~content: words,
+            ~also: [[p2, [x2 - p2.width / 2, y2 - p2.height / 2]]])
+
+// The wrong merge, just above the red line and pointing down at its middle.
+def wrong :: pc.Pict:
+  def words:
+    pc.beside(~vert: #'center,
+              prose([["Coinductive rebuilding:  ", #'bold]]),
+              egg("1 = 2", ~size: 52.0, ~color: wrong_color))
+  def body = make_bubble(words)
+  def dot = pc.blank(~width: 8.0, ~height: 8.0)
+  bubble_at(dot, ~spot: [col_0 - 4.0, top_row - 4.0],
+            ~body: [col_0 - body.width / 2, 70.0],
+            ~color: talk_red, ~padding: 24.0, ~content: words)
+
+// Why: the rule was sound, the term it made is not a program.
+def why :: pc.Pict:
+  make_bubble(~color: talk_green, ~padding: 30.0,
+              prose_stack([[["The rule is sound.", #'bold]],
+                           [["The infinite term is not a program:", #'plain]],
+                           [["every q has q = 0 + q.", #'plain]]]))
+
+// ------------------------------------------------------------------ the slide
+def p_1 :~ Map = { #'line_1: [line_1, prog_x, line_1_y] }
+def p_12 :~ Map = p_1 ++ { #'line_2: [line_2, prog_x, line_2_y] }
+def p_rule :~ Map = p_12 ++ { #'rule: [rule_line, prog_x, rule_y] }
+
+fun slide_omega_trap():
+  def page = page_canvas()
+  def g_1 = placed([#'one, #'zero, #'plus_1])
+  def g_12 = g_1 ++ placed([#'two, #'plus_2])
+  def both = p_rule ++ g_12
+  def all_keys = [#'one, #'zero, #'two, #'plus_1, #'plus_2]
+  def gold_1 = p_rule ++ placed(all_keys, ~matched: [#'plus_1])
+  def gold_2 = p_rule ++ placed(all_keys, ~matched: [#'plus_2])
+  def e_both = edges_1 ++ edges_2
+  def b_holds = { #'holds: [holds, 0.0, 0.0, band_callout] }
+  def b_wrong = { #'wrong: [wrong, 0.0, 0.0, band_callout] }
+  def b_why = { #'why: [why, prog_x - 10.0, 860.0, band_callout] }
+  magic_slide(
+    page,
+    [Frame(),
+     // two terms, each with its graph
+     Frame(~picts: p_1),
+     Frame(~picts: p_1 ++ g_1, ~edges: edges_1),
+     Frame(~picts: p_12 ++ g_1, ~edges: edges_1),
+     Frame(~picts: p_12 ++ g_12, ~edges: e_both),
+     // a sound rule, matched and fired on each
+     Frame(~picts: both, ~edges: e_both),
+     Frame(~picts: gold_1, ~edges: e_both),
+     Frame(~picts: gold_1, ~edges: e_both ++ fired_1),
+     Frame(~picts: gold_2, ~edges: e_both ++ fired_1),
+     Frame(~picts: gold_2, ~edges: e_both ++ fired_1 ++ fired_2),
+     // what the classes hold now
+     Frame(~picts: both ++ b_holds, ~edges: e_both ++ fired_1 ++ fired_2),
+     // assume equal until shown otherwise
+     Frame(~picts: both ++ b_holds, ~edges: e_both ++ fired_1 ++ fired_2 ++ asked),
+     Frame(~picts: both ++ b_holds ++ b_wrong,
+           ~edges: e_both ++ fired_1 ++ fired_2 ++ merged),
+     // and why
+     Frame(~picts: both ++ b_holds ++ b_wrong ++ b_why,
+           ~edges: e_both ++ fired_1 ++ fired_2 ++ merged)],
+    ~wire: trap_wire, ~edge_band: band_wires)

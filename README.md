@@ -15,6 +15,7 @@ snapshot, Racket v9.3.0.10) and put its `bin` on `PATH`. The fonts are in
 |---|---|
 | `make show` | runs the talk (`racket talk.rhm`) |
 | `make show SKIP=9` | runs it from slide 10 |
+| `make view` | runs it in a window, for iterating; takes `SKIP` too |
 | `make` | builds `talk.pdf`, one page per press |
 | `make check` | lists every press and every turn between slides, and fails on a press that changes nothing, a slide that opens empty, ink past the page, a jump between presses, or a bad pan |
 | `make frames` | renders every press to `frames/` as PNGs |
@@ -68,23 +69,27 @@ effects 9m, compilation 10m, omega 8m, future work 4m).
 | 16 | The congruence pass | Saul | 1.5m | 26.5m | `compilation/lowering.rhm` | generals |
 | 17 | One more extension is one more pass | Saul | 1.5m | 28m | `compilation/extensions.rhm` | new |
 | 18 | Outline | Zach | — | 28m | | |
-| 19 | Two loops, and coinductive rebuilding | Zach | 8m | 36m | `omega/cycles.rhm` | new, a draft (section budget) |
-| 20 | Outline | Oliver | — | 36m | | |
-| 21 | Who checks the checker? | Oliver | 1m | 37m | `compilation/pipeline.rhm` | generals |
-| 22 | Rules as Lean theorems | Oliver | 2m | 39m | `conclusion/lean.rhm` | generals |
-| 23 | Title again | Zach | 1m | 40m | `background/title.rhm` | new |
+| 19 | Two loops, and coinductive rebuilding | Zach | 1.5m | 29.5m | `omega/cycles.rhm` | new, a draft |
+| 20 | The trap: `0 + x ⇒ x` makes 1 = 2 | Zach | 2m | 31.5m | `omega/trap.rhm` | new, a draft |
+| 21 | Which cycles are programs: the Büchi condition | Zach | 1.5m | 33m | `omega/buchi.rhm` | new, a draft |
+| 22 | Nested loops need the parity condition | Zach | 1.5m | 34.5m | `omega/parity.rhm` | new, a draft |
+| 23 | Results | Zach | 1.5m | 36m | `omega/results.rhm` | new, a draft |
+| 24 | Outline | Oliver | — | 36m | | |
+| 25 | Who checks the checker? | Oliver | 1m | 37m | `compilation/pipeline.rhm` | generals |
+| 26 | Rules as Lean theorems | Oliver | 2m | 39m | `conclusion/lean.rhm` | generals |
+| 27 | Title again | Zach | 1m | 40m | `background/title.rhm` | new |
 | | **Total** | | **40m** | | | |
 
 ## Notes on the content
 
-- The running example of slides 14–16 and 22, `((a * 2) / 2) * 2 = a << 1`, is
+- The running example of slides 14–16 and 26, `((a * 2) / 2) * 2 = a << 1`, is
   introduced in `demos/01-intro.egg` and proved in `demos/03-proofs.egg`.
 - `omega/cycles.rhm` was written from the outline alone, without the paper it
   is meant to follow. Its example (two identical loop counters that congruence
   closure cannot merge) is a standard one for cyclic terms and may not be the
   paper's.
-- The Lean on slide 22 is a sketch of a proposed interface; no prototype exists.
+- The Lean on slide 26 is a sketch of a proposed interface; no prototype exists.
 - What slide 3 says about Luminal is taken from Luminal's README.
-- Slide 23 currently ends with "Let's collaborate!" / "Questions?". A planned
+- Slide 27 currently ends with "Let's collaborate!" / "Questions?". A planned
   closing update is to cover how to get started with and install egglog and how
   to open GitHub issues.

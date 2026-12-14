@@ -1,0 +1,180 @@
+#lang rhombus/and_meta
+// Omega e-graphs: nested loops need more than one mark.
+//
+// PROVISIONAL DRAFT.
+//
+//   x = lim(φ(0, x))
+//
+// `lim` is the value a loop settles on. Here the loop's step reads its own
+// limit: every value satisfies the equation, so x has no one value, and it is
+// not a program. Yet its cycle passes the φ's mark, so the Büchi condition
+// accepts it: the trap again, one loop level up.
+//
+// The fix is levels. Inside a loop, its step is a mark at that loop's level; the
+// parity condition asks a cycle to pass a mark at the outermost level it touches.
+// x's cycle passes the step at the loop's level and leaves the loop through the
+// `lim`, a level further out, where it passes no mark, so it is rejected. (As
+// priorities: 2d on a step at level d, 2d + 1 on every other argument, and a
+// cycle's least priority must be even.)
+//
+// The slide is one scene, in the Büchi slide's layout: the line on the left and
+// its cycle on the right. The cycle, then the mark, in green, in both; what the
+// Büchi condition says, and why it is wrong; the loop, as a region round the
+// φ, which the cycle leaves through the `lim`; and the parity condition.
+//
+// Operands are above and arrows point up at them, as far as a cycle can: the
+// `lim` is under its φ and points up at it, and the edge that closes the cycle,
+// from the φ down to the `lim`, bows.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/egraph.rhm" open
+  "../shared/eggmath.rhm" open
+  "../slidehelpers/write.rhm".faded
+  pict as pc
+  draw
+
+export:
+  slide_omega_parity
+
+// A mark in green, as on the Büchi slide; the loop's region in a pale grey.
+def mark_color = draw.Color(0, 150, 60)
+def region_hex = "EEEEEE"
+def gloss_color = draw.Color(110, 110, 110)
+
+// ------------------------------------------------------------------ the line
+def prog_size = 64.0
+def prog_x = 100.0
+def line_y = 230.0
+def gloss_y = 340.0
+
+// The line in three pieces, the middle one the φ's step: plain, or marked.
+fun limit_line(~marked: marked :: Boolean) :: pc.Pict:
+  pc.beside(~vert: #'baseline,
+            egg("x = lim(φ(0, ", ~size: prog_size),
+            egg("x", ~size: prog_size, ~color: if marked | mark_color | "black"),
+            egg("))", ~size: prog_size))
+def line_plain :: pc.Pict = limit_line(~marked: #false)
+def line_marked :: pc.Pict = limit_line(~marked: #true)
+def gloss :: pc.Pict:
+  prose_text("lim: the value a loop settles on", ~size: 36.0, ~color: gloss_color)
+
+// ------------------------------------------------------------------ the graph
+fun op_node(label :: String) :: pc.Pict:
+  graph_node(~width: 124.0, ~height: 88.0, ~adj: "30640", ~line: "000000", ~line_width: 4.0,
+             ~label: node_label(label, ~size: 44.0))
+fun leaf_node(label :: String) :: pc.Pict:
+  graph_node(~width: 88.0, ~height: 88.0, ~adj: "30640", ~line: "000000", ~line_width: 4.0,
+             ~label: node_label(label, ~size: 44.0))
+def nodes :~ Map:
+  { #'zero: leaf_node("0"),
+    #'phi: op_node("φ"),
+    #'lim: op_node("lim") }
+def col = 1000.0
+def level = [190.0, 440.0, 760.0]
+def layout :~ Map:
+  { #'zero: [col + 220.0, level[0]], #'phi: [col, level[1]], #'lim: [col, level[2]] }
+fun placed(keys :~ List) :: Map:
+  for values(m :~ Map = {}) (key in keys):
+    def [cx :: Real, cy :: Real] = layout[key]
+    def p :~ pc.Pict = nodes[key]
+    m ++ { key: [p, cx - p.width / 2, cy - p.height / 2] }
+fun top_left(key) :: List:
+  def [cx :: Real, cy :: Real] = layout[key]
+  def p :~ pc.Pict = nodes[key]
+  [cx - p.width / 2, cy - p.height / 2]
+
+// The loop: a region round the φ and the bow of its step, which the cycle
+// leaves through the `lim` under it.
+def region_left = col - 200.0
+def region_top = level[1] - 150.0
+def region :: pc.Pict:
+  def box = pc.rectangle(~width: 420.0, ~height: 300.0, ~fill: hex_color(region_hex),
+                         ~line: #false, ~rounded: 24.0)
+  def label = prose_text("the loop", ~size: 32.0, ~color: gloss_color)
+  faded(pc.pin(~on: box, ~at: pc.Find.abs(16.0, 10.0), label))
+
+// Edges. `#'op` is a term pointing up at an operand; `#'up` the `lim` up at its
+// φ, slid off the line between the two; `#'back` the φ's step down to the `lim`,
+// slid the other way and bowed, drawn thick and green once it is marked.
+def cycle_slide = 20.0
+def cycle_bow = 0.5
+def edges_plain:
+  [[#'op, #'phi, #'zero], [#'up, #'lim, #'phi], [#'back, #'phi, #'lim]]
+def edges_marked:
+  [[#'op, #'phi, #'zero], [#'up, #'lim, #'phi], [#'back_marked, #'phi, #'lim]]
+
+fun parity_wire(layer :: pc.Pict, es :~ List, at :~ Map) :: pc.Pict:
+  for values(q :~ pc.Pict = layer) (e :~ List in es):
+    def from = at[e[1]]
+    def to = at[e[2]]
+    match e[0]
+    | #'op: arrow(~on: q, from, to)
+    | #'up: arrow(~on: q, from, to, ~shift: cycle_slide)
+    | #'back: arrow(~on: q, from, to, ~shift: cycle_slide, ~bend: cycle_bow)
+    | #'back_marked:
+        arrow(~on: q, from, to, ~shift: cycle_slide, ~bend: cycle_bow,
+              ~color: mark_color, ~line_width: 8)
+    | ~else: q
+
+// ------------------------------------------------------------------ the bubbles
+// A bubble to the right of a node, pointing back at it.
+fun beside_node(key, color, lines :~ List) :: pc.Pict:
+  def words = prose_stack(lines)
+  def body = make_bubble(words)
+  def [cx :: Real, cy :: Real] = layout[key]
+  bubble_at(nodes[key], ~spot: top_left(key),
+            ~body: [cx + 200.0, cy - body.height / 2],
+            ~color: color, ~padding: 24.0, ~content: words)
+def buchi_says :: pc.Pict:
+  beside_node(#'phi, talk_green,
+              [[["Büchi: it passes a mark,", #'bold]],
+               [["so it is a program?", #'plain]]])
+def but :: pc.Pict:
+  beside_node(#'lim, talk_red,
+              [[["Every value solves it:", #'bold]],
+               [["x has no one value.", #'plain]]])
+
+// The parity condition, under the line.
+def condition :: pc.Pict:
+  make_bubble(~color: talk_green, ~padding: 30.0,
+              prose_stack([[["The parity condition:", #'bold]],
+                           [["a cycle passes a mark at the", #'plain]],
+                           [["outermost loop it touches.", #'plain]],
+                           [["This one leaves the loop", #'plain]],
+                           [["through lim, unmarked.", #'plain]]]))
+
+// ------------------------------------------------------------------ the slide
+def p_line :~ Map = { #'line: [line_plain, prog_x, line_y],
+                      #'gloss: [gloss, prog_x, gloss_y] }
+def p_marked :~ Map = { #'line: [line_marked, prog_x, line_y],
+                        #'gloss: [gloss, prog_x, gloss_y] }
+
+fun slide_omega_parity():
+  def page = page_canvas()
+  def g = placed([#'zero, #'phi, #'lim])
+  def all = p_marked ++ g
+  def b_buchi = { #'buchi: [buchi_says, 0.0, 0.0, band_callout] }
+  def b_but = { #'but: [but, 0.0, 0.0, band_callout] }
+  def b_region = { #'region: [region, region_left, region_top, band_below] }
+  def b_condition = { #'condition: [condition, prog_x - 10.0, 520.0, band_callout] }
+  magic_slide(
+    page,
+    [Frame(),
+     // a loop that reads its own limit, and its cycle
+     Frame(~picts: p_line),
+     Frame(~picts: p_line ++ g, ~edges: edges_plain),
+     // the φ's step is marked, and the cycle passes it
+     Frame(~picts: all, ~edges: edges_marked),
+     Frame(~picts: all ++ b_buchi, ~edges: edges_marked),
+     // but it is the trap again
+     Frame(~picts: all ++ b_buchi ++ b_but, ~edges: edges_marked),
+     // the loop, which the cycle leaves through the lim
+     Frame(~picts: all ++ b_buchi ++ b_but ++ b_region, ~edges: edges_marked),
+     // and the condition that sees it
+     Frame(~picts: all ++ b_buchi ++ b_but ++ b_region ++ b_condition,
+           ~edges: edges_marked)],
+    ~wire: parity_wire, ~edge_band: band_wires)

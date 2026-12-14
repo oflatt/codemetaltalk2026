@@ -36,6 +36,10 @@ import:
   "compilation/lowering.rhm" open
   "compilation/extensions.rhm" open
   "omega/cycles.rhm" open
+  "omega/trap.rhm" open
+  "omega/buchi.rhm" open
+  "omega/parity.rhm" open
+  "omega/results.rhm" open
   "conclusion/lean.rhm" open
 
 export:
@@ -88,6 +92,10 @@ def all_slides:
    // the divider writes the first loop as its outline goes up, and the show cuts
    drawn_in(divider(2, ~opens: omega_opening_layer)),
    in_section(2, slide_omega_cycles),
+   drawn_in(in_section(2, slide_omega_trap)),
+   drawn_in(in_section(2, slide_omega_buchi)),
+   drawn_in(in_section(2, slide_omega_parity)),
+   drawn_in(in_section(2, slide_omega_results)),
    // 4 -- future work: who checks the checker
    // the divider brings on the whole pipeline as one picture
    drawn_in(divider(3, ~opens: pipeline_full_layer, ~known: #true)),

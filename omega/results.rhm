@@ -1,0 +1,80 @@
+#lang rhombus/and_meta
+// Omega e-graphs: what they buy.
+//
+// PROVISIONAL DRAFT. The numbers are preliminary: confirm each before the talk.
+//
+// One engine, three IRs, a few lines of declaration each. A press per IR, its
+// number large and in green on the left, what it measures on the right; last, a
+// bubble that the guarantee holds for all of them.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  pict as pc
+  draw
+
+export:
+  slide_omega_results
+
+def number_color = draw.Color(0, 150, 60)
+
+// ------------------------------------------------------------------ the rows
+def heading_x = 160.0
+def heading_y = 150.0
+def number_width = 340.0
+def number_x = 160.0
+def text_x = number_x + number_width + 60.0
+def row_y = [300.0, 500.0, 700.0]
+
+// The number, right-aligned in its column so the rows' text lines up.
+fun number(s :: String) :: pc.Pict:
+  def n = prose_text(s, ~size: 120.0, ~bold: #true, ~color: number_color)
+  pc.overlay(~horiz: #'right, pc.blank(~width: number_width, ~height: n.height), n)
+
+fun what(head :: String, rest :: pc.Pict) :: pc.Pict:
+  pc.stack(~sep: 8.0, ~horiz: #'left, prose_text(head, ~bold: #true), rest)
+
+def heading :: pc.Pict:
+  prose_text("Three IRs, a few lines of declaration each", ~size: 56.0, ~bold: #true)
+
+def mlir_rest :: pc.Pict:
+  pc.beside(~vert: #'baseline,
+            prose_text("run as fast as "),
+            code_text("mlir-opt", ~size: 40.0),
+            prose_text("'s, on PolyBench"))
+def rows :~ List:
+  [[number("2.4×"), what("MLIR loop nests", mlir_rest)],
+   [number("2.5×"),
+    what("Sequential circuits",
+         prose_text("whole designs shrink as much as designs split at their loops"))],
+   [number("80×"),
+    what("λ-terms", prose_text("normalized faster than with slotted e-graphs"))]]
+
+// A row's number and words, each set so their middles line up.
+fun row(i :: Int) :: Map:
+  def [n :~ pc.Pict, w :~ pc.Pict] = rows[i]
+  def mid = row_y[i] + n.height / 2
+  { Symbol.from_string("n" +& i): [n, number_x, row_y[i]],
+    Symbol.from_string("w" +& i): [w, text_x, mid - w.height / 2] }
+
+def sound :: pc.Pict:
+  make_bubble(~color: talk_green, ~padding: 30.0,
+              prose([["Sound rules stay sound, ", #'bold], ["proved in Lean.", #'plain]]))
+
+// ------------------------------------------------------------------ the slide
+fun slide_omega_results():
+  def page = page_canvas()
+  def p0 = { #'heading: [heading, heading_x, heading_y] }
+  def p1 = p0 ++ row(0)
+  def p2 = p1 ++ row(1)
+  def p3 = p2 ++ row(2)
+  def p4 = p3 ++ { #'sound: [sound, text_x, 900.0, band_callout] }
+  magic_slide(page,
+              [Frame(),
+               Frame(~picts: p0),
+               Frame(~picts: p1),
+               Frame(~picts: p2),
+               Frame(~picts: p3),
+               Frame(~picts: p4)])

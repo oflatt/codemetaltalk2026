@@ -1,0 +1,189 @@
+#lang rhombus/and_meta
+// Omega e-graphs: which cycles are programs. The IR already knows.
+//
+// PROVISIONAL DRAFT.
+//
+//   i = φ(0, i + 1)
+//   r = reg(0, r + 1)
+//   0 + (0 + (0 + ...))
+//
+// An IR marks the arguments a cycle has to pass: a φ's second argument, the
+// value around the back edge, and a register's second argument, its next state.
+// The counter's cycle passes the φ's mark every time round, so it is a program.
+// The trap's cycle -- the class of 1 holding a + whose second operand is that
+// class -- passes only +'s second argument, which no IR marks, so it is not.
+// Rebuilding under that condition (the Büchi condition: every cycle passes a
+// marked argument) keeps 1 and 2 apart, and still merges the two counters.
+//
+// The slide is one scene, in the counters' layout: the lines on the left, a line
+// a press, and on the right the two cycles side by side, sharing their 0. The
+// counter comes first, then its mark, in green, both in its line and on its back
+// edge; then the register's line, marked the same way; then the trap's term and
+// its cycle, with no green anywhere on it; then a verdict under each cycle; and
+// the condition, under the lines.
+//
+// Operands are above and arrows point up at them, as far as a cycle can: each
+// cycle's lower node points up at its upper one, and the edge that closes the
+// counter's cycle, from the φ down to its increment, bows. The trap's cycle is
+// closed by the equality the rule made, a dashed line beside the + → 1 arrow.
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/egraph.rhm" open
+  "../shared/eggmath.rhm" open
+  pict as pc
+  draw
+
+export:
+  slide_omega_buchi
+
+// The counter in the blue it has on the counters' slide; a mark in green; an
+// equality that holds, in the colour the trap drew it in.
+def loop_hex = "0433FF"
+def loop_color = draw.Color(4, 51, 255)
+def mark_color = draw.Color(0, 150, 60)
+def held_color = draw.Color(120, 60, 170)
+
+// ------------------------------------------------------------------ the lines
+def prog_size = 64.0
+def prog_x = 100.0
+def line_i_y = 230.0
+def line_r_y = 340.0
+def line_t_y = 500.0
+
+// A line in three pieces, the middle one the marked argument: in the line's own
+// colour, or in the mark's.
+fun marked_line(before :: String, mark :: String, after :: String,
+                ~color: color = "black", ~marked: marked :: Boolean = #true) :: pc.Pict:
+  pc.beside(~vert: #'baseline,
+            egg(before, ~size: prog_size, ~color: color),
+            egg(mark, ~size: prog_size, ~color: if marked | mark_color | color),
+            egg(after, ~size: prog_size, ~color: color))
+def line_i :: pc.Pict:
+  marked_line("i = φ(0, ", "i + 1", ")", ~color: loop_color, ~marked: #false)
+def line_i_marked :: pc.Pict:
+  marked_line("i = φ(0, ", "i + 1", ")", ~color: loop_color)
+def line_r :: pc.Pict = marked_line("r = reg(0, ", "r + 1", ")")
+def line_t :: pc.Pict = egg("0 + (0 + (0 + …))", ~size: prog_size)
+
+// ------------------------------------------------------------------ the graph
+fun op_node(label :: String, ~line: line :: String = "000000") :: pc.Pict:
+  graph_node(~width: 124.0, ~height: 88.0, ~adj: "30640", ~line: line, ~line_width: 4.0,
+             ~label: node_label(label, ~size: 44.0))
+fun leaf_node(label :: String) :: pc.Pict:
+  graph_node(~width: 88.0, ~height: 88.0, ~adj: "30640", ~line: "000000", ~line_width: 4.0,
+             ~label: node_label(label, ~size: 44.0))
+def nodes :~ Map:
+  { #'zero: leaf_node("0"),
+    #'phi: op_node("φ", ~line: loop_hex),
+    #'inc: op_node("+1", ~line: loop_hex),
+    #'one: leaf_node("1"),
+    #'plus: leaf_node("+") }
+// The counter to the left, the trap to the right, their shared 0 over the middle.
+def col_c = 1090.0
+def col_t = 1650.0
+def col_mid = (col_c + col_t) / 2
+def level = [190.0, 420.0, 700.0]
+def layout :~ Map:
+  { #'zero: [col_mid, level[0]],
+    #'phi: [col_c, level[1]], #'inc: [col_c, level[2]],
+    #'one: [col_t, level[1]], #'plus: [col_t, level[2]] }
+fun placed(keys :~ List) :: Map:
+  for values(m :~ Map = {}) (key in keys):
+    def [cx :: Real, cy :: Real] = layout[key]
+    def p :~ pc.Pict = nodes[key]
+    m ++ { key: [p, cx - p.width / 2, cy - p.height / 2] }
+fun top_left(key) :: List:
+  def [cx :: Real, cy :: Real] = layout[key]
+  def p :~ pc.Pict = nodes[key]
+  [cx - p.width / 2, cy - p.height / 2]
+
+// Edges. `#'op` is a term pointing up at an operand. Each cycle's two edges run
+// between the same two nodes, so each is slid off the line between their middles,
+// towards the middle of the picture or away from it: `#'up` the counter's
+// increment up at its φ, `#'back` the φ down to its increment, bowed, and drawn
+// thick and green once it is marked; `#'own` the + up at its 1, and `#'eq_held`
+// the equality beside it that closes the trap's cycle.
+def cycle_slide = 20.0
+def cycle_bow = 0.5
+def edges_c = [[#'op, #'phi, #'zero], [#'up, #'inc, #'phi], [#'back, #'phi, #'inc]]
+def edges_c_marked:
+  [[#'op, #'phi, #'zero], [#'up, #'inc, #'phi], [#'back_marked, #'phi, #'inc]]
+def edges_t = [[#'op, #'plus, #'zero], [#'own, #'plus, #'one], [#'eq_held, #'plus, #'one]]
+
+fun buchi_wire(layer :: pc.Pict, es :~ List, at :~ Map) :: pc.Pict:
+  for values(q :~ pc.Pict = layer) (e :~ List in es):
+    def from = at[e[1]]
+    def to = at[e[2]]
+    match e[0]
+    | #'op: arrow(~on: q, from, to)
+    | #'up: arrow(~on: q, from, to, ~shift: cycle_slide)
+    | #'back: arrow(~on: q, from, to, ~shift: cycle_slide, ~bend: cycle_bow)
+    | #'back_marked:
+        arrow(~on: q, from, to, ~shift: cycle_slide, ~bend: cycle_bow,
+              ~color: mark_color, ~line_width: 8)
+    | #'own: arrow(~on: q, from, to, ~shift: -cycle_slide)
+    | #'eq_held:
+        arrow(~on: q, from, to, ~style: #'line, ~line_style: #'short_dash,
+              ~color: held_color, ~line_width: 5, ~gap: 8, ~shift: cycle_slide)
+    | ~else: q
+
+// ------------------------------------------------------------------ the bubbles
+// A verdict under a cycle, pointing up at its lower node.
+fun verdict(key, color, head :: String, why :: String) :: pc.Pict:
+  def words = prose_stack([[[head, #'bold]], [[why, #'plain]]])
+  def body = make_bubble(~color: color, words)
+  def [cx :: Real, _] = layout[key]
+  bubble_at(nodes[key], ~spot: top_left(key),
+            ~body: [cx - body.width / 2, level[2] + 130.0],
+            ~color: color, ~padding: 24.0, ~content: words)
+def program :: pc.Pict:
+  verdict(#'inc, talk_green, "A program", "every turn passes the mark")
+def not_program :: pc.Pict:
+  verdict(#'plus, talk_red, "Not a program", "no turn passes a mark")
+
+// The condition, under the lines.
+def condition :: pc.Pict:
+  make_bubble(~color: talk_green, ~padding: 30.0,
+              prose_stack([[["The Büchi condition:", #'bold]],
+                           [["every cycle passes a mark.", #'plain]],
+                           [["Rebuilt under it, 1 ≠ 2,", #'plain]],
+                           [["and the counters still merge.", #'plain]]]))
+
+// ------------------------------------------------------------------ the slide
+def p_i :~ Map = { #'line_i: [line_i, prog_x, line_i_y] }
+def p_i_marked :~ Map = { #'line_i: [line_i_marked, prog_x, line_i_y] }
+def p_ir :~ Map = p_i_marked ++ { #'line_r: [line_r, prog_x, line_r_y] }
+def p_irt :~ Map = p_ir ++ { #'line_t: [line_t, prog_x, line_t_y] }
+
+fun slide_omega_buchi():
+  def page = page_canvas()
+  def g_c = placed([#'zero, #'phi, #'inc])
+  def g_ct = g_c ++ placed([#'one, #'plus])
+  def all = p_irt ++ g_ct
+  def e_all = edges_c_marked ++ edges_t
+  def b_program = { #'program: [program, 0.0, 0.0, band_callout] }
+  def b_not = { #'not_program: [not_program, 0.0, 0.0, band_callout] }
+  def b_condition = { #'condition: [condition, prog_x - 10.0, 640.0, band_callout] }
+  magic_slide(
+    page,
+    [Frame(),
+     // the counter, and its cycle
+     Frame(~picts: p_i),
+     Frame(~picts: p_i ++ g_c, ~edges: edges_c),
+     // the IR marks the argument a loop goes round through
+     Frame(~picts: p_i_marked ++ g_c, ~edges: edges_c_marked),
+     // and a circuit's register is marked the same way
+     Frame(~picts: p_ir ++ g_c, ~edges: edges_c_marked),
+     // the trap's term, and its cycle: nothing on it is marked
+     Frame(~picts: p_irt ++ g_c, ~edges: edges_c_marked),
+     Frame(~picts: all, ~edges: e_all),
+     // which is a program, and which is not
+     Frame(~picts: all ++ b_program, ~edges: e_all),
+     Frame(~picts: all ++ b_program ++ b_not, ~edges: e_all),
+     // the condition, and what it does to rebuilding
+     Frame(~picts: all ++ b_program ++ b_not ++ b_condition, ~edges: e_all)],
+    ~wire: buchi_wire, ~edge_band: band_wires)
