@@ -9,11 +9,13 @@
 //   i = φ(0, i + 1)
 //   j = φ(0, j + 1)
 //
-// Two counters. Each is a term with a cycle in it: the φ's second operand is the
-// increment, and the increment's operand is the φ. In the e-graph the two cycles
-// share their 0 and nothing else.
+// Two counters. Each is a term with a cycle in it: the φ's second operand is
+// the increment, and the increment's operand is the φ. In the e-graph the two
+// cycles share their 0 and nothing else. A φ denotes a stream, the loop's value
+// on each trip round it: its first operand is the value on entry, its second
+// the next value from the one before.
 //
-// They are equal -- unrolled for ever, each is 0, 1, 2, ... -- and congruence
+// They are equal -- each is the stream 0, 1, 2, ... -- and congruence
 // closure never finds it: the φs are congruent only if the increments are equal,
 // and the increments are congruent only if the φs are equal. Rebuilding makes two
 // terms equal when their operands already are, so from here it is stuck.
@@ -23,10 +25,11 @@
 // supposition holds.
 //
 // The slide is one scene. The program is on the left, a line a press, and each
-// line's cycle is drawn on the right when the line is. Then the question, as a grey
-// dashed line between the two φs; why rebuilding cannot answer it, in red, under
-// the program it is about; the second grey line, which the first gives; both lines
-// in the colour of an equality that holds; and the name for it, between the two.
+// line's cycle is drawn on the right when the line is, the first with a grey
+// gloss on what a φ means. Then the question, as a grey dashed line between the
+// two φs; why rebuilding cannot answer it, in red, under the program it is
+// about; the second grey line, which the first gives; both lines in the colour
+// of an equality that holds; and the name for it, between the two.
 //
 // The graph follows the deck's rule for graphs of terms -- operands above, arrows
 // pointing up at them -- as far as a cycle can: each increment is under its φ and
@@ -65,6 +68,17 @@ def line_i_y = 290.0
 def line_j_y = 410.0
 def line_i :: pc.Pict = egg("i = φ(0, i + 1)", ~size: prog_size, ~color: loop_i_color)
 def line_j :: pc.Pict = egg("j = φ(0, j + 1)", ~size: prog_size, ~color: loop_j_color)
+// What a φ means: the loop's value as a stream, one value a trip round the
+// loop. It comes with the first cycle, and sits low, below where the bubble about
+// the program will be, so that bubble's pointer has a clear run up.
+def gloss_color = draw.Color(110, 110, 110)
+def gloss_y = 760.0
+def gloss :: pc.Pict:
+  pc.stack(~horiz: #'left,
+           prose_text("φ(0, i + 1): the stream 0, 1, 2, …", ~size: 36.0,
+                      ~color: gloss_color),
+           prose_text("i's value on each trip round the loop", ~size: 36.0,
+                      ~color: gloss_color))
 // the two lines as one thing, for a bubble about both of them to point at
 def program_block :: pc.Pict:
   pc.blank(~width: math.max(line_i.width, line_j.width),
@@ -143,7 +157,7 @@ def stuck :: pc.Pict:
   def chain:
     pc.beside(~vert: #'center, says("i = j"), needs(), says("i + 1 = j + 1"), needs(),
               says("i = j"))
-  bubble_at(program_block, ~spot: [prog_x, line_i_y], ~body: [prog_x - 10.0, 640.0],
+  bubble_at(program_block, ~spot: [prog_x, line_i_y], ~body: [prog_x - 10.0, 540.0],
             ~color: talk_red, ~padding: 24.0,
             ~content: pc.stack(~sep: 10.0, ~horiz: #'left,
                                prose([["Rebuilding is stuck:", #'bold]]), chain))
@@ -158,9 +172,10 @@ def coinductive :: pc.Pict:
             ~color: talk_green, ~padding: 24.0, ~content: words,
             ~also: [[dot, [col_mid - 4.0, level[2] - 12.0]]])
 
-// The program a line at a time, as frame entries.
+// The program a line at a time, and the gloss under it, as frame entries.
 def p_i :~ Map = { #'line_i: [line_i, prog_x, line_i_y] }
-def p_ij :~ Map = p_i ++ { #'line_j: [line_j, prog_x, line_j_y] }
+def p_gloss :~ Map = { #'gloss: [gloss, prog_x, gloss_y] }
+def p_ij :~ Map = p_i ++ p_gloss ++ { #'line_j: [line_j, prog_x, line_j_y] }
 
 // What the slide opens on -- the first loop, alone -- as a layer for the outline
 // before it to write as it goes up, so that the show cuts from the one to the other.
@@ -179,7 +194,7 @@ fun slide_omega_cycles():
     page,
     [// a loop, and the cycle it is
      Frame(~picts: p_i),
-     Frame(~picts: p_i ++ g_i, ~edges: edges_i),
+     Frame(~picts: p_i ++ p_gloss ++ g_i, ~edges: edges_i),
      // and the same loop again
      Frame(~picts: p_ij ++ g_i, ~edges: edges_i),
      Frame(~picts: both, ~edges: e_both),

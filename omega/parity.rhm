@@ -5,10 +5,11 @@
 //
 //   x = lim(φ(0, x))
 //
-// `lim` is the value a loop settles on. Here the loop's step reads its own
-// limit: every value satisfies the equation, so x has no one value, and it is
-// not a program. Yet its cycle passes the φ's mark, so the Büchi condition
-// accepts it: the trap again, one loop level up.
+// `lim` is the value a loop's stream settles on: how code after the loop, or an
+// outer loop, sees its result. Here the loop's step reads its own limit: every
+// value satisfies the equation, so x has no one value, and it is not a program.
+// Yet its cycle passes the φ's mark, so the Büchi condition accepts it: the
+// trap again, one loop level up.
 //
 // The fix is levels. Inside a loop, its step is a mark at that loop's level; the
 // parity condition asks a cycle to pass a mark at the outermost level it touches.
@@ -59,8 +60,13 @@ fun limit_line(~marked: marked :: Boolean) :: pc.Pict:
             egg("))", ~size: prog_size))
 def line_plain :: pc.Pict = limit_line(~marked: #false)
 def line_marked :: pc.Pict = limit_line(~marked: #true)
+// What lim is for: code after a loop sees one value, not the loop's stream.
 def gloss :: pc.Pict:
-  prose_text("lim: the value a loop settles on", ~size: 36.0, ~color: gloss_color)
+  pc.stack(~horiz: #'left,
+           prose_text("lim: the value a loop settles on,", ~size: 36.0,
+                      ~color: gloss_color),
+           prose_text("how code after the loop sees its result", ~size: 36.0,
+                      ~color: gloss_color))
 
 // ------------------------------------------------------------------ the graph
 fun op_node(label :: String) :: pc.Pict:
