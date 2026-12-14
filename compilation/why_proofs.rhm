@@ -1,0 +1,55 @@
+#lang rhombus/and_meta
+
+import:
+  "../slidehelpers/glide/runtime.rhm" open
+  "../slidehelpers/main.rhm" open
+  "../slidehelpers/magicmove.rhm" open
+  "../shared/theme.rhm" open
+  "../shared/eggmath.rhm" open
+  "../slidehelpers/write.rhm".popped
+  pict as pc
+  draw
+
+export:
+  slide_why_proofs
+
+def teal = draw.Color(0, 128, 116)
+def muted = draw.Color(85, 85, 85)
+
+fun station(title :: String, subtitle :: String, ~color: color = "black") :: pc.Pict:
+  pc.stack(~sep: 6.0, ~horiz: #'left,
+           prose_text(title, ~size: 44.0, ~bold: #true, ~color: color, ~arrive: #'pop),
+           prose_text(subtitle, ~size: 34.0, ~color: muted, ~arrive: #'pop))
+
+fun proof_wire(layer :: pc.Pict, edges :~ List, at :~ Map) :: pc.Pict:
+  for values(q :~ pc.Pict = layer) ([_, from, to] in edges):
+    arrow(~on: q, at[from], at[to], ~gap: 12, ~line_width: 3, ~color: teal)
+
+fun slide_why_proofs():
+  def page = titled("Why proofs?")
+  def verify:
+    { #'verify: [prose_text("Verify", ~size: 49.0, ~bold: #true, ~arrive: #'pop), 100.0, 280.0],
+      #'engine: [station("egglog", "40k lines of Rust"), 450.0, 255.0],
+      #'certificate: [station("Certificate", "rules + congruence", ~color: teal), 880.0, 255.0],
+      #'checker: [station("Independent checker", "verify the result"), 1390.0, 255.0] }
+  def verifications = [[#'arrow, #'engine, #'certificate], [#'arrow, #'certificate, #'checker]]
+  // The demo prints the rewrite and congruence steps behind this same chain.
+  def debug:
+    verify ++ { #'debug: [prose_text("Debug", ~size: 49.0, ~bold: #true, ~arrive: #'pop), 100.0, 512.0],
+                #'starting_term: [popped(egg("((a * 2) / 2) * 2", ~size: 52.0)), 450.0, 510.0],
+                #'product: [popped(egg("a * 2", ~size: 52.0)), 1110.0, 510.0],
+                #'shift: [popped(egg("a << 1", ~size: 52.0)), 1620.0, 510.0],
+                #'congruence: [prose_text("congruence", ~size: 32.0, ~color: muted, ~arrive: #'pop), 895.0, 468.0],
+                #'rewrite: [prose_text("rewrite", ~size: 32.0, ~color: muted, ~arrive: #'pop), 1390.0, 468.0] }
+  def steps = verifications ++ [[#'arrow, #'starting_term, #'product], [#'arrow, #'product, #'shift]]
+  def overhead:
+    prose_text("Keep proof overhead small", ~size: 43.0, ~bold: #true, ~color: teal, ~arrive: #'pop)
+  def scale:
+    debug ++ { #'scale: [prose_text("Scale", ~size: 49.0, ~bold: #true, ~arrive: #'pop), 100.0, 758.0],
+               #'work: [prose_text("Millions of rule firings", ~size: 43.0, ~arrive: #'pop),
+                        450.0, 761.0],
+               #'overhead: [overhead, 1250.0, 761.0] }
+  magic_slide(page, [Frame(), Frame(~picts: verify, ~edges: verifications),
+                     Frame(~picts: debug, ~edges: steps),
+                     Frame(~picts: scale, ~edges: steps ++ [[#'arrow, #'work, #'overhead]])],
+              ~wire: proof_wire)

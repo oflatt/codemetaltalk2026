@@ -440,11 +440,10 @@ fun ir_note(i :: Int, lines :~ List) :: Map:
 
 fun slide_architecture():
   def page = page_canvas()
-  // the left side, a component a press
-  def (left_frames, built):
-    for values(acc :~ List = [], sofar :~ Map = {}) (k in left_order):
-      def now = sofar ++ left_box(k)
-      values(acc ++ [Frame(~picts: now)], now)
+  // Show the interpreter first and bring its surrounding components on together.
+  def built:
+    for values(m :~ Map = {}) (k in left_order):
+      m ++ left_box(k)
   def tangled = built ++ { #'tangles: [tangles, 0.0, 0.0, band_shell] }
   def keyed = tangled ++ { #'legend: [legend, legend_at[0], legend_at[1]] }
   fun tinted(m :~ Map, which) :: Map:
@@ -472,34 +471,18 @@ fun slide_architecture():
   def r_said = Frame(~picts: r_full.picts ++ closure, ~edges: r_full.edges)
   // the languages
   def stack = ir_stack()
-  def notes:
-    [ir_note(1, ["Equality reasoning", "and proof production"]),
-     ir_note(0, ["Binder support"]),
-     ir_note(2, ["No equality reasoning:", "similar to Datalog"]),
-     ir_note(3, ["No built-in proof production"])]
-  def (note_frames, _):
-    for values(acc :~ List = [], sofar :~ Map = stack.picts) (n :~ Map in notes):
-      def now = sofar ++ n
-      values(acc ++ [Frame(~picts: now, ~edges: stack.edges)], now)
-  // What the next slides explain: the congruence pass, pointed at from the empty
-  // side of the stack.
-  def next_up:
-    def shell :~ pc.Pict = small_pass_shells[#'cp]
-    def cy = (stack_y[1] + stack_y[2]) / 2
-    { #'next_up:
-        [bubble_at(shell, ~spot: [stack_x - small_pass_w / 2, cy - small_pass_h / 2],
-                   ~body: [70.0, cy - 150.0], ~color: talk_green,
-                   ~content: prose([["up next", #'bold]])),
-         0.0, 0.0, band_above] }
-  def last_note :~ Frame = note_frames[note_frames.length() - 1]
-  def frames :~ List:
-    [Frame()] ++ left_frames
-      ++ [Frame(~picts: tangled), Frame(~picts: keyed),
-          Frame(~picts: with_slotted), Frame(~picts: with_proof), Frame(~picts: with_stars),
-          r_plain, r_tinted, r_full, r_said,
-          stack]
-      ++ note_frames
-      ++ [Frame(~picts: last_note.picts ++ next_up, ~edges: last_note.edges)]
+  def proof_notes:
+    stack.picts ++ ir_note(1, ["Equality reasoning", "and proof production"])
+                ++ ir_note(2, ["No equality reasoning:", "similar to Datalog"])
+  def all_notes:
+    proof_notes ++ ir_note(0, ["Binder support"])
+                ++ ir_note(3, ["No built-in proof production"])
+  def frames:
+    [Frame(), Frame(~picts: left_box(#'ci)), Frame(~picts: built),
+     Frame(~picts: tangled), Frame(~picts: with_stars),
+     r_plain, r_tinted, r_full, r_said, stack,
+     Frame(~picts: proof_notes, ~edges: stack.edges),
+     Frame(~picts: all_notes, ~edges: stack.edges)]
   // Two of the presses do two things, and do them in turn rather than at once.
   //
   // The congruence pass arrives where the slotted pass was standing. Brought on in
@@ -535,4 +518,4 @@ fun slide_architecture():
                 cond
                 | b === r_full: in_turn(press(a, r_room, ~extent: 0.5), press(r_room, b, ~extent: 0.8))
                 | b === stack: in_turn(press(a, r_bare, ~extent: 0.5), press(r_bare, b, ~extent: 0.9))
-                | ~else: press(a, b, ~extent: if i == 16 || i == 18 | 1.5 | 1.0))
+                | ~else: press(a, b))

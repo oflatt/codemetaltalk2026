@@ -59,14 +59,14 @@ effects 9m, compilation 10m, omega 8m, future work 4m).
 | 8 | The effectful pipeline | Oliver | 1.5m | 13.5m | `effects/workflow.rhm` | generals (eggcc talk) |
 | 9–10 | Extraction time, performance | Oliver | 2m | 15.5m | `effects/results.rhm` | generals (eggcc talk) |
 | | *demo: `demos/02-effect-safe-extraction.egg`* | Oliver | 2.5m | 18m | | |
-| 11 | Outline | Saul | — | 18m | | |
-| 12 | The ideal pipeline | Saul | 1m | 19m | `compilation/pipeline.rhm` | generals |
-| 13 | E-graph landscape in 2025 | Saul | 1m | 20m | `compilation/landscape.rhm` | generals |
-| 14 | Two architectures, and the languages between the passes | Saul | 2m | 22m | `compilation/architecture.rhm` | generals |
-| 15 | Equality edges as `Eq` terms, then `UF` terms | Saul | 1.5m | 23.5m | `compilation/eq_terms.rhm` | generals |
-| 16 | The congruence pass | Saul | 1.5m | 25m | `compilation/lowering.rhm` | generals |
-| 17 | One more extension is one more pass | Saul | 1m | 26m | `compilation/extensions.rhm` | new |
-| | *demo: `demos/03-proofs.egg`* | Saul | 2m | 28m | | |
+| 11 | Outline | Saul | — | 18m | `divider` in `shared/theme.rhm` | |
+| 12 | A virtuous cycle | Saul | 1.5m | 19.5m | `compilation/landscape.rhm` | adapted from generals |
+| 13 | Modular passes and the IR stack | Saul | 1.5m | 21m | `compilation/architecture.rhm` | generals |
+| 14 | Why proofs? | Saul | 1m | 22m | `compilation/why_proofs.rhm` | new |
+| | *demo: `demos/03-proofs.egg`* | Saul | 2m | 24m | | |
+| 15 | Equality as union-find terms | Saul | 1m | 25m | `compilation/eq_terms.rhm` | generals |
+| 16 | Proofs as a front-end pass | Saul | 1.5m | 26.5m | `compilation/lowering.rhm` | generals |
+| 17 | One more extension is one more pass | Saul | 1.5m | 28m | `compilation/extensions.rhm` | new |
 | 18 | Outline | Zach | — | 28m | | |
 | 19 | Two loops, and coinductive rebuilding | Zach | 8m | 36m | `omega/cycles.rhm` | new, a draft (section budget) |
 | 20 | Outline | Oliver | — | 36m | | |
@@ -77,9 +77,8 @@ effects 9m, compilation 10m, omega 8m, future work 4m).
 
 ## Notes on the content
 
-- The running example of slides 15, 16 and 22, `((a * 2) / 2) * 2 = a << 1`, is
-  the program in `demos/01-intro.egg` and `demos/03-proofs.egg`. The slides do
-  not introduce it; the first demo does.
+- The running example of slides 14–16 and 22, `((a * 2) / 2) * 2 = a << 1`, is
+  introduced in `demos/01-intro.egg` and proved in `demos/03-proofs.egg`.
 - `omega/cycles.rhm` was written from the outline alone, without the paper it
   is meant to follow. Its example (two identical loop counters that congruence
   closure cannot merge) is a standard one for cyclic terms and may not be the

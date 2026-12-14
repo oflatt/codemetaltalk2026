@@ -31,6 +31,7 @@ import:
   "compilation/pipeline.rhm" open
   "compilation/landscape.rhm" open
   "compilation/architecture.rhm" open
+  "compilation/why_proofs.rhm" open
   "compilation/eq_terms.rhm" open
   "compilation/lowering.rhm" open
   "compilation/extensions.rhm" open
@@ -75,20 +76,20 @@ def all_slides:
    in_section(0, reused(slide_perf, ~lift: 30.0)),
    // (the second demo: effect-safe extraction, in the web demo)
    // 2 -- extensions via compilation
-   drawn_in(divider(1, ~opens: pipeline_opening_layer)),
-   in_section(1, slide_pipeline_ideal),
+   drawn_in(divider(1, ~next: landscape_title)),
    in_section(1, slide_landscape),
    drawn_in(in_section(1, slide_architecture)),
+   in_section(1, slide_why_proofs),
+   // (the third demo: a proof of the running example)
    in_section(1, slide_eq_terms),
    in_section(1, slide_lowering),
    in_section(1, slide_more_extensions),
-   // (the third demo: a proof of the running example, in the web demo)
    // 3 -- omega e-graphs
    // the divider writes the first loop as its outline goes up, and the show cuts
    drawn_in(divider(2, ~opens: omega_opening_layer)),
    in_section(2, slide_omega_cycles),
    // 4 -- future work: who checks the checker
-   // the whole pipeline is a picture the talk has shown: it comes up as one
+   // the divider brings on the whole pipeline as one picture
    drawn_in(divider(3, ~opens: pipeline_full_layer, ~known: #true)),
    in_section(3, slide_pipeline_checker),
    in_section(3, slide_lean),
