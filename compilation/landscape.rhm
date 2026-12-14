@@ -14,7 +14,7 @@ export:
   slide_landscape
   landscape_title
 
-def landscape_title = "A virtuous cycle"
+def landscape_title = "Mutual Collaboration"
 def cycle_color = draw.Color(158, 42, 84)
 def cycle_fill = draw.Color(251, 238, 243)
 def muted = draw.Color(98, 98, 98)

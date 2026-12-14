@@ -60,7 +60,7 @@ effects 9m, compilation 10m, omega 8m, future work 4m).
 | 9–10 | Extraction time, performance | Oliver | 2m | 15.5m | `effects/results.rhm` | generals (eggcc talk) |
 | | *demo: `demos/02-effect-safe-extraction.egg`* | Oliver | 2.5m | 18m | | |
 | 11 | Outline | Saul | — | 18m | `divider` in `shared/theme.rhm` | |
-| 12 | A virtuous cycle | Saul | 1.5m | 19.5m | `compilation/landscape.rhm` | adapted from generals |
+| 12 | Mutual Collaboration | Saul | 1.5m | 19.5m | `compilation/landscape.rhm` | adapted from generals |
 | 13 | Modular passes and the IR stack | Saul | 1.5m | 21m | `compilation/architecture.rhm` | generals |
 | 14 | Why proofs? | Saul | 1m | 22m | `compilation/why_proofs.rhm` | new |
 | | *demo: `demos/03-proofs.egg`* | Saul | 2m | 24m | | |
