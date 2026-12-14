@@ -3,7 +3,7 @@
 //
 // PROVISIONAL DRAFT. The numbers are preliminary: confirm each before the talk.
 //
-// One engine, three IRs, a few lines of declaration each. A press per IR, its
+// One engine, three IRs, each cycle rule ten lines or fewer. A press per IR, its
 // number large and in green on the left, what it measures on the right; last, a
 // bubble that the guarantee holds for all of them.
 
@@ -37,7 +37,7 @@ fun what(head :: String, rest :: pc.Pict) :: pc.Pict:
   pc.stack(~sep: 8.0, ~horiz: #'left, prose_text(head, ~bold: #true), rest)
 
 def heading :: pc.Pict:
-  prose_text("Three IRs, a few lines of declaration each", ~size: 56.0, ~bold: #true)
+  prose_text("Three IRs, each cycle rule ten lines or fewer", ~size: 56.0, ~bold: #true)
 
 def mlir_rest :: pc.Pict:
   pc.beside(~vert: #'baseline,
